@@ -1,0 +1,18 @@
+{
+  "name": "Indoor Navigation for the Visually Impaired",
+  "short_name": "IndoorNav",
+  "description": "Accessible multi-floor indoor navigation prototype featuring turn-by-turn guidance and QR checkpoint localization.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d131f",
+  "theme_color": "#00e5ff",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
