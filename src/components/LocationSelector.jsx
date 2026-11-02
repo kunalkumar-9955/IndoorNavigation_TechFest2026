@@ -1,6 +1,6 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
-import { ArrowLeftRight, RotateCcw, AlertTriangle, CheckCircle, Navigation, MapPin, Accessibility, Cpu } from 'lucide-react';
+import { ArrowLeftRight, RotateCcw, AlertTriangle, CheckCircle, Navigation, MapPin, Accessibility } from 'lucide-react';
 
 export function LocationSelector() {
   const {
@@ -18,8 +18,6 @@ export function LocationSelector() {
     clearRouteSelections,
     preferAccessible,
     setPreferAccessible,
-    routingAlgorithm,
-    setRoutingAlgorithm,
     announceVoice,
   } = useApp();
 
@@ -207,52 +205,22 @@ export function LocationSelector() {
           )}
         </div>
 
-        {/* Quick Profile & Algorithm Controls */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem' }}>
-          <div>
-            <span style={{ display: 'block', fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.35rem' }}>
-              Accessibility Profile:
-            </span>
-            <button
-              type="button"
-              className={`btn ${preferAccessible ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={toggleAccessibleProfile}
-              style={{ width: '100%', justifyContent: 'flex-start' }}
-              aria-pressed={preferAccessible}
-              aria-label={`Accessibility Profile: ${preferAccessible ? 'Wheelchair Step-Free' : 'Standard Navigable'}`}
-            >
-              <Accessibility size={18} aria-hidden="true" />
-              <span>{preferAccessible ? '✓ Wheelchair Step-Free' : 'Standard Navigable'}</span>
-            </button>
-          </div>
-
-          <div>
-            <span style={{ display: 'block', fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.35rem' }}>
-              Pathfinding Algorithm:
-            </span>
-            <div style={{ display: 'flex', gap: '0.35rem' }}>
-              <button
-                type="button"
-                className={`btn ${routingAlgorithm === 'astar' ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ flex: 1, padding: '0.4rem 0.6rem', fontSize: '0.85rem' }}
-                onClick={() => setRoutingAlgorithm('astar')}
-                aria-pressed={routingAlgorithm === 'astar'}
-              >
-                <Cpu size={16} aria-hidden="true" />
-                <span>A*</span>
-              </button>
-              <button
-                type="button"
-                className={`btn ${routingAlgorithm === 'dijkstra' ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ flex: 1, padding: '0.4rem 0.6rem', fontSize: '0.85rem' }}
-                onClick={() => setRoutingAlgorithm('dijkstra')}
-                aria-pressed={routingAlgorithm === 'dijkstra'}
-              >
-                <Cpu size={16} aria-hidden="true" />
-                <span>Dijkstra</span>
-              </button>
-            </div>
-          </div>
+        {/* Accessibility Profile Toggle */}
+        <div>
+          <span style={{ display: 'block', fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.35rem' }}>
+            Accessibility Profile:
+          </span>
+          <button
+            type="button"
+            className={`btn ${preferAccessible ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={toggleAccessibleProfile}
+            style={{ width: '100%', minHeight: '44px', justifyContent: 'flex-start' }}
+            aria-pressed={preferAccessible}
+            aria-label={`Accessibility Profile: ${preferAccessible ? 'Wheelchair Step-Free' : 'Standard Navigable'}`}
+          >
+            <Accessibility size={18} aria-hidden="true" />
+            <span>{preferAccessible ? '✓ Wheelchair Step-Free (Elevator Enforced)' : 'Standard Navigable (Stairs Allowed)'}</span>
+          </button>
         </div>
 
         {/* Validation Status Box */}

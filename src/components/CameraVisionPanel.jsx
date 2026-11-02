@@ -19,7 +19,10 @@ import {
   evaluateObstacleAlert,
   OBSTACLE_CLASSES,
   SYNTHETIC_DEMO_SCENES,
+  DetectionTracker,
+  shouldSuppressAlert,
 } from '../utils/objectDetection';
+import { HapticService } from '../services/hapticService';
 
 export function CameraVisionPanel() {
   const {
@@ -36,6 +39,7 @@ export function CameraVisionPanel() {
   const [cameraError, setCameraError] = useState(null);
   const [activeDetections, setActiveDetections] = useState([]);
   const [activeAlert, setActiveAlert] = useState(null);
+  const [metrics, setMetrics] = useState({ latencyMs: null, fps: null });
 
   // User Settings
   const [isVoiceMuted, setIsVoiceMuted] = useState(false);
@@ -48,10 +52,13 @@ export function CameraVisionPanel() {
   const streamRef = useRef(null);
   const modelRef = useRef(null);
   const lastSpokenTimeRef = useRef(0);
+  const lastSpokenAlertRef = useRef(null);
   const animationFrameIdRef = useRef(null);
   const isDetectingRef = useRef(false);
   const loopTimeoutRef = useRef(null);
   const loopCallbackRef = useRef(null);
+  const trackerRef = useRef(new DetectionTracker(4, 2));
+  const lastFrameTimeRef = useRef(0);
 
   // Clean up camera hardware tracks safely
   const stopCameraStream = useCallback(() => {
@@ -77,6 +84,8 @@ export function CameraVisionPanel() {
     if (setActiveCameraUser) {
       setActiveCameraUser((current) => (current === 'vision' ? null : current));
     }
+    trackerRef.current.reset();
+    setMetrics({ latencyMs: null, fps: null });
     setIsActive(false);
   }, [setActiveCameraUser]);
 
@@ -144,8 +153,15 @@ export function CameraVisionPanel() {
     if (video.readyState === 4 && !isDetectingRef.current) {
       isDetectingRef.current = true;
       try {
+        const t0 = performance.now();
         const rawDetections = await modelRef.current.detect(video);
-        const filtered = rawDetections
+        const t1 = performance.now();
+        const latency = Math.round(t1 - t0);
+
+        // Run multi-frame temporal consistency tracker
+        const trackedDetections = trackerRef.current.update(rawDetections);
+
+        const filtered = trackedDetections
           .filter((d) => d.score >= 0.5)
           .map((d) => {
             const [x, , w, h] = d.bbox;
@@ -158,6 +174,12 @@ export function CameraVisionPanel() {
             };
           });
 
+        const nowTime = performance.now();
+        const deltaSec = (nowTime - lastFrameTimeRef.current) / 1000;
+        lastFrameTimeRef.current = nowTime;
+        const currentFps = deltaSec > 0 ? Math.min(30, Math.round(1 / deltaSec)) : 0;
+        setMetrics({ latencyMs: latency, fps: currentFps });
+
         setActiveDetections(filtered);
         drawDetectionsOnCanvas(filtered, video.videoWidth || 640, video.videoHeight || 480);
 
@@ -167,9 +189,19 @@ export function CameraVisionPanel() {
 
         if (alert && !isVoiceMuted) {
           const now = Date.now();
-          if (now - lastSpokenTimeRef.current >= alertCooldownSec * 1000) {
+          const shouldSuppress = shouldSuppressAlert(
+            alert,
+            lastSpokenAlertRef.current,
+            lastSpokenTimeRef.current,
+            now,
+            alertCooldownSec * 1000
+          );
+
+          if (!shouldSuppress) {
             lastSpokenTimeRef.current = now;
+            lastSpokenAlertRef.current = alert;
             announceVoice(alert.spokenText, false);
+            HapticService.triggerObstacleAlert();
           }
         }
       } catch (err) {
@@ -329,7 +361,7 @@ export function CameraVisionPanel() {
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-        {/* Research Context & Optical Distance Disclaimer - Collapsible */}
+        {/* Research Context, Genuine Classes & Optical Distance Disclaimer - Collapsible */}
         <details
           className="advanced-tools-accordion"
           style={{
@@ -345,16 +377,42 @@ export function CameraVisionPanel() {
             <Info size={18} color="var(--accent-accessible)" aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: '0.4rem' }} />
             <span>Local Edge AI & Calibrated Optical Distance Model</span>
           </summary>
-          <p style={{ marginTop: '0.5rem' }}>
-            {language === 'hi'
-              ? 'बिना फ़्रेम अपलोड किए सीधे आपके ब्राउज़र में MobileNet/COCO-SSD मॉडल चलता है। दूरी का अनुमान मानक पिनहोल प्रोजेक्शन (d ≈ (F × H) / h) से लगाया जाता है।'
-              : 'Inference runs entirely in your browser using MobileNet/COCO-SSD without uploading frames. Distance is estimated optically using calibrated geometric pinhole projection (d ≈ (F × H) / h).'}
-          </p>
-          <p style={{ marginTop: '0.25rem', color: 'var(--text-muted)', fontStyle: 'italic', fontSize: '0.82rem' }}>
-            {language === 'hi'
-              ? '*सूचना: ऑप्टिकल अनुमान (±0.4m) एक सफेद छड़ी या गाइड डॉग का विकल्प नहीं है।'
-              : '*Notice: Optical estimation assumes standard upright posture and camera field-of-view (±0.4m error). It is not an active LiDAR sensor and does not replace a white cane or guide dog.'}
-          </p>
+          <div style={{ marginTop: '0.65rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+            <p style={{ margin: 0 }}>
+              {language === 'hi'
+                ? 'बिना फ़्रेम अपलोड किए सीधे आपके डिवाइस में TensorFlow.js MobileNet/COCO-SSD मॉडल चलता है। दूरी का अनुमान मानक पिनहोल प्रोजेक्शन (d ≈ (F × H) / h) से लगाया जाता है।'
+                : 'Inference runs entirely on-device using TensorFlow.js MobileNet/COCO-SSD without streaming video frames to servers. Distance is estimated optically using calibrated geometric pinhole projection (d ≈ (F × H) / h).'}
+            </p>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.5rem', marginTop: '0.25rem' }}>
+              <div style={{ background: 'rgba(16, 185, 129, 0.1)', border: '1px solid #10b981', padding: '0.5rem', borderRadius: '4px' }}>
+                <strong style={{ color: '#10b981', display: 'block', fontSize: '0.82rem' }}>
+                  ✓ {language === 'hi' ? 'पहचाने जाने वाले तत्व (COCO 80):' : 'Detectable Obstacles (COCO 80):'}
+                </strong>
+                <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                  {language === 'hi'
+                    ? 'लोग, कुर्सियां, मेज, सोफा, बैकपैक, सूटकेस, बोतलें, डिब्बे आदि।'
+                    : 'People, chairs, tables, couches, backpacks, suitcases, bottles, trash cans, bicycles.'}
+                </span>
+              </div>
+              <div style={{ background: 'rgba(239, 68, 68, 0.1)', border: '1px solid #ef4444', padding: '0.5rem', borderRadius: '4px' }}>
+                <strong style={{ color: '#ef4444', display: 'block', fontSize: '0.82rem' }}>
+                  ✕ {language === 'hi' ? 'असमर्थित खतरे (कैमरा नहीं देख सकता):' : 'Unsupported Hazards (Cannot Detect):'}
+                </strong>
+                <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                  {language === 'hi'
+                    ? 'सीढ़ियां (नीचे/ऊपर), खाली दीवारें, कांच के दरवाजे, गड्ढे, पानी, लटके तार।'
+                    : 'Stairs (drop-offs/steps), curbs, bare walls, clear glass doors, puddles, potholes, low overhead wires.'}
+                </span>
+              </div>
+            </div>
+
+            <p style={{ margin: '0.25rem 0 0 0', color: 'var(--accent-warning)', fontStyle: 'italic', fontSize: '0.82rem' }}>
+              {language === 'hi'
+                ? '⚠️ अनिवार्य चेतावनी: ऑप्टिकल कैमरा विज़न केवल एक द्वितीयक जागरूकता उपकरण है। यह सफेद छड़ी, गाइड डॉग, या गतिशीलता प्रशिक्षण का विकल्प नहीं है।'
+                : '⚠️ Critical Safety Notice: Camera AI is a secondary awareness tool. It NEVER replaces a white cane, guide dog, or physical tactile feedback.'}
+            </p>
+          </div>
         </details>
 
         {/* Camera Hardware Conflict Notice */}
@@ -540,6 +598,31 @@ export function CameraVisionPanel() {
               <option value={6}>6s (Relaxed)</option>
             </select>
           </div>
+
+          {/* Real-time Edge AI Performance Badge */}
+          {isActive && (
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                fontSize: '0.78rem',
+                padding: '0.25rem 0.6rem',
+                borderRadius: '4px',
+                background: 'rgba(56, 189, 248, 0.12)',
+                color: '#38bdf8',
+                border: '1px solid rgba(56, 189, 248, 0.3)',
+                fontWeight: 600,
+              }}
+              aria-label="Edge AI Inference Metrics"
+            >
+              <span>⚡</span>
+              <span>
+                {metrics.latencyMs !== null ? `${metrics.latencyMs}ms inference` : 'Benchmarking...'}
+                {metrics.fps !== null ? ` • ~${metrics.fps} FPS` : ''}
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Camera Viewport & Overlay Canvas */}
@@ -737,7 +820,7 @@ export function CameraVisionPanel() {
 
           {activeDetections.length === 0 ? (
             <p style={{ fontStyle: 'italic', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-              No objects currently detected in camera view. Continue following route instructions cautiously.
+              No objects currently detected in camera view. Note: stairs, walls, and drop-offs cannot be detected. Continue following route instructions cautiously with a mobility aid.
             </p>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.65rem' }}>

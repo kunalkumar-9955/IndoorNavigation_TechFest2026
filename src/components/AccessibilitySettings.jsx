@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { Settings, Moon, Sun, Contrast, Type, RotateCcw, Languages } from 'lucide-react';
+import { Settings, Moon, Sun, Contrast, Type, RotateCcw, Languages, Server, RefreshCw } from 'lucide-react';
+import { getApiBaseUrl, setApiBaseUrl, testServerConnection } from '../services/updateService';
 
 export function AccessibilitySettings() {
   const {
@@ -20,7 +21,13 @@ export function AccessibilitySettings() {
     setLanguage,
     announceVoice,
     notify,
+    checkForAppUpdates,
+    setActiveUpdateData,
   } = useApp();
+
+  const [serverUrl, setServerUrl] = useState(() => getApiBaseUrl());
+  const [connectionStatus, setConnectionStatus] = useState(null);
+  const [connectionFeedback, setConnectionFeedback] = useState(null);
 
   const handleLanguageChange = (newLang) => {
     setLanguage(newLang);
@@ -254,6 +261,118 @@ export function AccessibilitySettings() {
             </button>
           </div>
         </fieldset>
+
+        {/* 7. System Version & Update Check */}
+        <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--border-color)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: '1rem' }}>
+                {language === 'hi' ? 'सिस्टम वर्ज़न व अपडेट्स' : 'Application Version & Updates'}
+              </div>
+              <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                {language === 'hi' ? 'स्थापित वर्ज़न: v1.0.0 (बिल्ड 1)' : 'Installed Version: v1.0.0 (Build 1)'}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={async () => {
+                announceVoice(language === 'hi' ? 'अपडेट्स की जांच की जा रही है...' : 'Checking for updates...');
+                try {
+                  const res = await checkForAppUpdates(true);
+                  if (res?.updateAvailable) {
+                    setActiveUpdateData(res);
+                    const msg = language === 'hi'
+                      ? `नया वर्ज़न ${res.release.versionName} उपलब्ध है!`
+                      : `New version ${res.release.versionName} is available!`;
+                    announceVoice(msg, 'safety');
+                    notify(msg, 'success');
+                  } else {
+                    const msg = language === 'hi'
+                      ? 'आपका ऐप नवीनतम वर्ज़न पर है।'
+                      : 'You are on the latest version. No updates needed.';
+                    announceVoice(msg);
+                    notify(msg, 'info');
+                  }
+                } catch {
+                  const errMsg = language === 'hi' ? 'अपडेट सर्वर से संपर्क नहीं हो सका।' : 'Could not contact update server.';
+                  announceVoice(errMsg);
+                  notify(errMsg, 'error');
+                }
+              }}
+              aria-label={language === 'hi' ? 'अपडेट की जांच करें' : 'Check for application updates'}
+            >
+              <span>{language === 'hi' ? 'अपडेट जांचें (Check Updates)' : 'Check for Updates'}</span>
+            </button>
+          </div>
+
+          {/* Server Connection URL Configuration for Android & Local Testing */}
+          <div
+            style={{
+              marginTop: '1rem',
+              padding: '0.85rem',
+              borderRadius: '8px',
+              background: 'var(--bg-secondary)',
+              border: '1px solid var(--border-subtle)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
+              <Server size={16} color="var(--primary)" />
+              <span>{language === 'hi' ? 'रिलीज़ सर्वर कनेक्शन पता (API Host):' : 'Release Server Connection URL (API Host):'}</span>
+            </div>
+            <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0 0 0.5rem 0' }}>
+              {language === 'hi'
+                ? 'यदि आप एंड्रॉइड फोन पर हैं, तो अपने कंप्यूटर का वाई-फाई आईपी (जैसे 10.11.107.192:3001) दर्ज करें।'
+                : 'For Android devices on local Wi-Fi, point to your host computer IP (e.g. http://10.11.107.192:3001).'}
+            </p>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <input
+                type="text"
+                value={serverUrl}
+                onChange={(e) => setServerUrl(e.target.value)}
+                placeholder="http://10.11.107.192:3001"
+                style={{ flex: 1, minWidth: '220px', padding: '0.45rem 0.65rem', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'var(--bg-surface-elevated)', color: 'var(--text-primary)', fontSize: '0.85rem' }}
+                aria-label="Release management server URL"
+              />
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ fontSize: '0.82rem', padding: '0.45rem 0.75rem' }}
+                onClick={async () => {
+                  setConnectionStatus('testing');
+                  setConnectionFeedback('Connecting...');
+                  const res = await testServerConnection(serverUrl);
+                  if (res.ok) {
+                    setConnectionStatus('success');
+                    setConnectionFeedback(`Connected! Server: ${res.data?.service || 'Online'}`);
+                    setApiBaseUrl(serverUrl);
+                    notify('Server connection verified and saved!', 'success');
+                  } else {
+                    setConnectionStatus('error');
+                    setConnectionFeedback(`Connection failed: ${res.error}`);
+                    notify(`Server unreachable: ${res.error}`, 'error');
+                  }
+                }}
+              >
+                {connectionStatus === 'testing' ? <RefreshCw className="animate-spin" size={14} /> : null}
+                <span>{language === 'hi' ? 'कनेक्शन जांचें' : 'Test & Save'}</span>
+              </button>
+            </div>
+            {connectionFeedback && (
+              <div
+                style={{
+                  marginTop: '0.5rem',
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                  color: connectionStatus === 'success' ? '#22c55e' : connectionStatus === 'error' ? '#ef4444' : 'var(--text-muted)',
+                }}
+              >
+                {connectionFeedback}
+              </div>
+            )}
+          </div>
+        </div>
 
         {/* Reset Button */}
         <div style={{ marginTop: '0.5rem' }}>

@@ -11,6 +11,11 @@ export const QR_PREFIX = 'INDOOR_NAV';
 
 /**
  * Parses a raw QR code string payload into constituent components.
+ * Supports:
+ *  1. Standard formatted string: "INDOOR_NAV:BUILDING_DEMO:FLOOR_1:ENTRANCE_MAIN"
+ *  2. JSON payload: '{"type":"INDOOR_NAV","buildingId":"...","floorId":"...","locationId":"..."}'
+ *  3. URL with hash or query payload: "https://...#INDOOR_NAV:BUILDING_DEMO:FLOOR_1:ENTRANCE_MAIN"
+ * 
  * @param {string} rawPayload - Raw scanned or entered QR string
  * @returns {{ success: boolean, data?: { buildingId: string, floorId: string, locationId: string, rawPayload: string }, error?: string }}
  */
@@ -22,7 +27,7 @@ export function parseQrCheckpoint(rawPayload) {
     };
   }
 
-  const trimmed = rawPayload.trim();
+  let trimmed = rawPayload.trim();
   if (!trimmed) {
     return {
       success: false,
@@ -30,6 +35,52 @@ export function parseQrCheckpoint(rawPayload) {
     };
   }
 
+  // 1. Check if payload contains an embedded URL hash or query containing the INDOOR_NAV prefix
+  if (trimmed.includes(QR_PREFIX + ':')) {
+    const prefixIndex = trimmed.indexOf(QR_PREFIX + ':');
+    // Extract the substring starting with INDOOR_NAV:
+    const candidate = trimmed.substring(prefixIndex).split(/[?#& ]/)[0];
+    if (candidate) {
+      trimmed = candidate;
+    }
+  }
+
+  // 2. Check for JSON format: '{"type":"INDOOR_NAV", ...}' or '{"buildingId": ...}'
+  if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      const buildingId = parsed.buildingId || parsed.building || parsed.b;
+      const floorId = parsed.floorId || parsed.floor || parsed.f;
+      const locationId = parsed.locationId || parsed.location || parsed.loc || parsed.l;
+
+      if (!buildingId) {
+        return { success: false, error: 'JSON checkpoint payload missing buildingId.' };
+      }
+      if (!floorId) {
+        return { success: false, error: 'JSON checkpoint payload missing floorId.' };
+      }
+      if (!locationId) {
+        return { success: false, error: 'JSON checkpoint payload missing locationId.' };
+      }
+
+      return {
+        success: true,
+        data: {
+          buildingId: String(buildingId).trim(),
+          floorId: String(floorId).trim(),
+          locationId: String(locationId).trim(),
+          rawPayload: trimmed,
+        },
+      };
+    } catch {
+      return {
+        success: false,
+        error: 'Malformed JSON checkpoint payload string.',
+      };
+    }
+  }
+
+  // 3. Standard colon-delimited format: INDOOR_NAV:BUILDING:FLOOR:LOCATION
   const parts = trimmed.split(':');
 
   if (parts.length !== 4) {
@@ -162,3 +213,54 @@ export function validateQrCheckpoint(payload, mapData) {
 export function generateQrPayload(buildingId, floorId, locationId) {
   return `${QR_PREFIX}:${buildingId}:${floorId}:${locationId}`;
 }
+
+/**
+ * Returns an array of all valid, registered checkpoints defined in the building model.
+ * Each item contains location info, floor info, coordinates, and standard payload string.
+ *
+ * @param {Object} mapData - Building map data object (e.g. SAMPLE_BUILDING)
+ * @returns {Array<Object>} List of checkpoint descriptor objects
+ */
+export function getAllCheckpoints(mapData) {
+  if (!mapData || !Array.isArray(mapData.locations)) {
+    return [];
+  }
+
+  const buildingId = mapData.buildingId;
+  const buildingName = mapData.buildingName || buildingId;
+  const floorsMap = new Map((mapData.floors || []).map((f) => [f.floorId, f.floorName]));
+
+  return mapData.locations.map((loc) => {
+    const floorName = floorsMap.get(loc.floorId) || loc.floorId;
+    const payload = generateQrPayload(buildingId, loc.floorId, loc.id);
+
+    return {
+      id: loc.id,
+      label: loc.label,
+      buildingId,
+      buildingName,
+      floorId: loc.floorId,
+      floorName,
+      type: loc.type,
+      coordinates: loc.coordinates,
+      landmarkInfo: loc.landmarkInfo || null,
+      payload,
+    };
+  });
+}
+
+/**
+ * Determines whether a scanned checkpoint represents an off-route deviation.
+ * Returns true if user was on an active route and the scanned node is NOT in the remaining route nodes.
+ *
+ * @param {Object|null} activeRoute - The active route object from findShortestPath
+ * @param {string} scannedLocationId - The validated checkpoint location ID
+ * @returns {boolean} True if user is off-route
+ */
+export function isOffRoute(activeRoute, scannedLocationId) {
+  if (!activeRoute || !Array.isArray(activeRoute.nodes) || activeRoute.nodes.length <= 1) {
+    return false;
+  }
+  return !activeRoute.nodes.includes(scannedLocationId);
+}
+

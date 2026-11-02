@@ -7,10 +7,10 @@ import { t, formatInstructionText, SUPPORTED_LANGUAGES, TRANSLATIONS } from '../
 import fs from 'fs';
 import path from 'path';
 
-const manifestPath = path.resolve(__dirname, '../../public/manifest.webmanifest');
-const manifestData = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+const capConfigPath = path.resolve(__dirname, '../../capacitor.config.json');
+const capConfigData = JSON.parse(fs.readFileSync(capConfigPath, 'utf8'));
 
-describe('Multilingual Scaffolding & PWA Integration (Phase 4)', () => {
+describe('Multilingual Scaffolding & Android Integration', () => {
   let mockSpeak;
   let mockCancel;
 
@@ -104,11 +104,10 @@ describe('Multilingual Scaffolding & PWA Integration (Phase 4)', () => {
     expect(screen.getByText(/दृष्टिबाधितों के लिए इनडोर नेविगेशन/i)).toBeInTheDocument();
   });
 
-  it('verifies web app manifest has required PWA properties and icons', () => {
-    expect(manifestData.name).toBe('Indoor Navigation for the Visually Impaired');
-    expect(manifestData.short_name).toBe('IndoorNav');
-    expect(manifestData.display).toBe('standalone');
-    expect(manifestData.icons.length).toBeGreaterThan(0);
-    expect(manifestData.icons[0].src).toBe('/favicon.svg');
+  it('verifies Android Capacitor configuration has required app identity and webDir', () => {
+    expect(capConfigData.appId).toBe('com.kunal.microsofttechfest2026');
+    expect(capConfigData.appName).toBe('Indoor Navigation AI');
+    expect(capConfigData.webDir).toBe('dist');
+    expect(capConfigData.server.androidScheme).toBe('https');
   });
 });

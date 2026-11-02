@@ -4,9 +4,10 @@ import { Volume2, Play, CheckCircle, AlertCircle } from 'lucide-react';
 
 export function VoiceGuidancePanel() {
   const {
-    capabilities,
     voiceStatus,
     announceVoice,
+    audioEngineStatus,
+    activateAndTestAudio,
     voiceRate,
     setVoiceRate,
     voiceVolume,
@@ -33,35 +34,73 @@ export function VoiceGuidancePanel() {
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-        {/* Capability Status */}
+        {/* Truthful Audio Pipeline Status */}
         <div
           style={{
             padding: '0.85rem 1rem',
-            backgroundColor: capabilities.speechSynthesis
-              ? 'var(--accent-accessible-bg)'
-              : 'var(--accent-danger-bg)',
+            backgroundColor:
+              audioEngineStatus === 'speaking'
+                ? 'var(--accent-primary-bg, rgba(0, 230, 118, 0.1))'
+                : audioEngineStatus === 'ready'
+                ? 'var(--accent-accessible-bg)'
+                : audioEngineStatus === 'failed'
+                ? 'var(--accent-danger-bg)'
+                : 'var(--bg-surface-elevated)',
             border: `2px solid ${
-              capabilities.speechSynthesis ? 'var(--accent-accessible)' : 'var(--accent-danger)'
+              audioEngineStatus === 'speaking'
+                ? 'var(--accent-primary)'
+                : audioEngineStatus === 'ready'
+                ? 'var(--accent-accessible)'
+                : audioEngineStatus === 'failed'
+                ? 'var(--accent-danger)'
+                : 'var(--border-subtle)'
             }`,
             borderRadius: 'var(--border-radius-sm)',
             display: 'flex',
             alignItems: 'center',
+            justifyContent: 'space-between',
             gap: '0.75rem',
+            flexWrap: 'wrap',
           }}
         >
-          {capabilities.speechSynthesis ? (
-            <CheckCircle size={22} color="var(--accent-accessible)" aria-hidden="true" />
-          ) : (
-            <AlertCircle size={22} color="var(--accent-danger)" aria-hidden="true" />
-          )}
-          <div>
-            <strong>Web Speech API: </strong>
-            <span>
-              {capabilities.speechSynthesis
-                ? 'Supported & Active in this browser engine.'
-                : 'Not supported in current environment. Visual & screen-reader ARIA live regions active as fallback.'}
-            </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            {audioEngineStatus === 'ready' || audioEngineStatus === 'speaking' ? (
+              <CheckCircle size={22} color="var(--accent-accessible)" aria-hidden="true" />
+            ) : (
+              <AlertCircle
+                size={22}
+                color={audioEngineStatus === 'failed' ? 'var(--accent-danger)' : 'var(--accent-warning)'}
+                aria-hidden="true"
+              />
+            )}
+            <div>
+              <strong>Audio Engine Status: </strong>
+              <span style={{ textTransform: 'uppercase', fontWeight: 700 }}>
+                {audioEngineStatus}
+              </span>
+              <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                {audioEngineStatus === 'speaking'
+                  ? 'Active speech synthesis in progress.'
+                  : audioEngineStatus === 'ready'
+                  ? 'Centralized Audio Service ready (Android Native / Web Speech).'
+                  : audioEngineStatus === 'uninitialized'
+                  ? 'Tap activate button below to unlock audio output.'
+                  : audioEngineStatus === 'paused'
+                  ? 'Audio output is paused.'
+                  : 'Audio synthesis unavailable in current context.'}
+              </div>
+            </div>
           </div>
+
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={activateAndTestAudio}
+            style={{ fontSize: '0.85rem', padding: '0.4rem 0.8rem' }}
+          >
+            <Volume2 size={16} aria-hidden="true" />
+            <span>Verify Audio Output</span>
+          </button>
         </div>
 
         {/* Last Audio Announcement Record */}

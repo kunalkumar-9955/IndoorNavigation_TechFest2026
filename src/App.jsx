@@ -8,9 +8,13 @@ import { Dashboard } from './components/Dashboard';
 import { IndoorMapViewer } from './components/IndoorMapViewer';
 import { AccessibilitySettings } from './components/AccessibilitySettings';
 import { CameraVisionPanel } from './components/CameraVisionPanel';
+import { AdminPanel } from './components/AdminPanel';
+import { UpdateNotificationModal } from './components/UpdateNotificationModal';
+import { useAndroidLifecycle } from './utils/useAndroidLifecycle';
 
 function MainApp() {
-  const { activeTab } = useApp();
+  const { activeTab, activeUpdateData, setActiveUpdateData } = useApp();
+  useAndroidLifecycle();
 
   return (
     <div className="app-container">
@@ -18,6 +22,12 @@ function MainApp() {
       <Navigation />
       <ErrorNotification />
       <NavigationStatusPanel />
+      {activeUpdateData && (
+        <UpdateNotificationModal
+          updateData={activeUpdateData}
+          onClose={() => setActiveUpdateData(null)}
+        />
+      )}
 
       <main id="main-content" role="main" tabIndex={-1} style={{ outline: 'none' }}>
         {activeTab === 'dashboard' && <Dashboard />}
@@ -28,6 +38,7 @@ function MainApp() {
         )}
         {activeTab === 'map' && <IndoorMapViewer />}
         {activeTab === 'settings' && <AccessibilitySettings />}
+        {activeTab === 'admin' && <AdminPanel />}
       </main>
 
       <footer className="app-footer" role="contentinfo">

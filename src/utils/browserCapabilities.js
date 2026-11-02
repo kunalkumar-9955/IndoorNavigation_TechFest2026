@@ -46,65 +46,53 @@ export const HAPTIC_PATTERNS = {
   ERROR: [200, 100, 200],
 };
 
+import { Capacitor } from '@capacitor/core';
+import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
+
 /**
- * Safely triggers haptic vibration if supported on the device.
+ * Safely triggers tactile feedback across Native Android (Capacitor) and Web (Navigator.vibrate).
  * @param {number|number[]} pattern - Vibration duration or pulse pattern
  * @returns {boolean} Whether vibration was initiated
  */
 export function triggerHapticFeedback(pattern = HAPTIC_PATTERNS.TAP) {
-  if (typeof window === 'undefined' || !('navigator' in window) || typeof window.navigator.vibrate !== 'function') {
-    return false;
+  if (typeof window === 'undefined') return false;
+
+  if (typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform()) {
+    try {
+      if (pattern === HAPTIC_PATTERNS.DANGER || pattern === HAPTIC_PATTERNS.ERROR) {
+        Haptics.notification({ type: NotificationType.Warning }).catch(() => {});
+      } else if (pattern === HAPTIC_PATTERNS.ARRIVAL) {
+        Haptics.notification({ type: NotificationType.Success }).catch(() => {});
+      } else if (pattern === HAPTIC_PATTERNS.TURN || pattern === HAPTIC_PATTERNS.STEP) {
+        Haptics.impact({ style: ImpactStyle.Heavy }).catch(() => {});
+      } else {
+        Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
+      }
+      return true;
+    } catch {
+      return false;
+    }
   }
-  try {
-    return window.navigator.vibrate(pattern);
-  } catch {
-    return false;
+
+  if ('navigator' in window && typeof window.navigator.vibrate === 'function') {
+    try {
+      return window.navigator.vibrate(pattern);
+    } catch {
+      return false;
+    }
   }
+
+  return false;
 }
+
+import { speak as centralSpeak } from '../services/speechService';
 
 /**
- * Speaks an accessible announcement using Web Speech API if supported.
- * Does not throw if unsupported or blocked by browser user-gesture restrictions.
+ * Speaks an accessible announcement via the centralized audio engine.
  * @param {string} text - Message to speak
- * @param {Object} [options] - Rate and pitch
+ * @param {Object} [options] - Rate, volume, language, and callbacks
  */
 export function speakAnnouncement(text, options = {}) {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-    return false;
-  }
-
-  try {
-    const { rate = 1.0, volume = 1.0, lang = 'en-US', onStart, onEnd } = options;
-    window.speechSynthesis.cancel(); // Cancel any prior speech
-    const utterance = new window.SpeechSynthesisUtterance(text);
-    utterance.rate = rate;
-    utterance.volume = volume;
-    utterance.lang = lang;
-
-    if (typeof onStart === 'function') {
-      utterance.onstart = onStart;
-    }
-    if (typeof onEnd === 'function') {
-      utterance.onend = onEnd;
-      utterance.onerror = onEnd;
-    }
-
-    if (typeof window.speechSynthesis.getVoices === 'function') {
-      const voices = window.speechSynthesis.getVoices();
-      if (Array.isArray(voices) && voices.length > 0) {
-        const langPrefix = lang.split('-')[0].toLowerCase();
-        const matchedVoice = voices.find(
-          (v) => v.lang && (v.lang.toLowerCase() === lang.toLowerCase() || v.lang.toLowerCase().startsWith(langPrefix))
-        );
-        if (matchedVoice) {
-          utterance.voice = matchedVoice;
-        }
-      }
-    }
-
-    window.speechSynthesis.speak(utterance);
-    return true;
-  } catch {
-    return false;
-  }
+  return centralSpeak(text, options);
 }
+

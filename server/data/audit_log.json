@@ -1,0 +1,655 @@
+[
+  {
+    "id": "audit_1792758123396_k75b4",
+    "timestamp": "2026-10-23T12:22:03.396Z",
+    "action": "RELEASE_ROLLBACK",
+    "adminUser": "test_admin",
+    "targetReleaseId": "test_rel_1792758123385",
+    "versionName": "9.9.9",
+    "details": {
+      "reason": "Unit test rollback simulation",
+      "newActiveVersion": null
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792758123390_yvvg4",
+    "timestamp": "2026-10-23T12:22:03.390Z",
+    "action": "TEST_AUDIT_ACTION",
+    "adminUser": "test_admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "key": "val"
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792757271626_d2xmw",
+    "timestamp": "2026-10-23T12:07:51.626Z",
+    "action": "RELEASE_UPLOAD_AND_PUBLISHED",
+    "adminUser": "admin",
+    "targetReleaseId": "rel_1792757271624_3",
+    "versionName": "1.1.0",
+    "details": {
+      "versionCode": 3,
+      "channel": "stable",
+      "sha256": "469976ed7438f970c876834192d2fabe545cf2f9d244aad6efa22886566fdf08",
+      "storageProvider": "local_staging_storage"
+    },
+    "ip": "::1"
+  },
+  {
+    "id": "audit_1792757156111_btd5y",
+    "timestamp": "2026-10-23T12:05:56.111Z",
+    "action": "RELEASE_UPLOAD_AND_PUBLISHED",
+    "adminUser": "admin",
+    "targetReleaseId": "rel_1792757156102_2",
+    "versionName": "1.1.0",
+    "details": {
+      "versionCode": 2,
+      "channel": "stable",
+      "sha256": "469976ed7438f970c876834192d2fabe545cf2f9d244aad6efa22886566fdf08",
+      "storageProvider": "local_staging_storage"
+    },
+    "ip": "::1"
+  },
+  {
+    "id": "audit_1792748479861_prz6w",
+    "timestamp": "2026-10-23T09:41:19.861Z",
+    "action": "RELEASE_ROLLBACK",
+    "adminUser": "test_admin",
+    "targetReleaseId": "test_rel_1792748479852",
+    "versionName": "9.9.9",
+    "details": {
+      "reason": "Unit test rollback simulation",
+      "newActiveVersion": null
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792748479857_ve21m",
+    "timestamp": "2026-10-23T09:41:19.857Z",
+    "action": "TEST_AUDIT_ACTION",
+    "adminUser": "test_admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "key": "val"
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792747980555_yrhpz",
+    "timestamp": "2026-10-23T09:33:00.555Z",
+    "action": "RELEASE_ROLLBACK",
+    "adminUser": "test_admin",
+    "targetReleaseId": "test_rel_1792747980500",
+    "versionName": "9.9.9",
+    "details": {
+      "reason": "Unit test rollback simulation",
+      "newActiveVersion": null
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792747980536_xxmwu",
+    "timestamp": "2026-10-23T09:33:00.536Z",
+    "action": "TEST_AUDIT_ACTION",
+    "adminUser": "test_admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "key": "val"
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792745579397_e0n90",
+    "timestamp": "2026-10-23T08:52:59.397Z",
+    "action": "RELEASE_ROLLBACK",
+    "adminUser": "test_admin",
+    "targetReleaseId": "test_rel_1792745579386",
+    "versionName": "9.9.9",
+    "details": {
+      "reason": "Unit test rollback simulation",
+      "newActiveVersion": null
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792745579393_yaon4",
+    "timestamp": "2026-10-23T08:52:59.393Z",
+    "action": "TEST_AUDIT_ACTION",
+    "adminUser": "test_admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "key": "val"
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792743460745_ea483",
+    "timestamp": "2026-10-23T08:17:40.745Z",
+    "action": "RELEASE_ROLLBACK",
+    "adminUser": "test_admin",
+    "targetReleaseId": "test_rel_1792743460732",
+    "versionName": "9.9.9",
+    "details": {
+      "reason": "Unit test rollback simulation",
+      "newActiveVersion": null
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792743460741_7yml1",
+    "timestamp": "2026-10-23T08:17:40.741Z",
+    "action": "TEST_AUDIT_ACTION",
+    "adminUser": "test_admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "key": "val"
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792743397467_zpg2i",
+    "timestamp": "2026-10-23T08:16:37.467Z",
+    "action": "RELEASE_ROLLBACK",
+    "adminUser": "test_admin",
+    "targetReleaseId": "test_rel_1792743397456",
+    "versionName": "9.9.9",
+    "details": {
+      "reason": "Unit test rollback simulation",
+      "newActiveVersion": null
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792743397464_xrm9p",
+    "timestamp": "2026-10-23T08:16:37.464Z",
+    "action": "TEST_AUDIT_ACTION",
+    "adminUser": "test_admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "key": "val"
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792743300568_eo9tr",
+    "timestamp": "2026-10-23T08:15:00.568Z",
+    "action": "RELEASE_ROLLBACK",
+    "adminUser": "test_admin",
+    "targetReleaseId": "test_rel_1792743300558",
+    "versionName": "9.9.9",
+    "details": {
+      "reason": "Unit test rollback simulation",
+      "newActiveVersion": null
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792743300563_0d5ny",
+    "timestamp": "2026-10-23T08:15:00.563Z",
+    "action": "TEST_AUDIT_ACTION",
+    "adminUser": "test_admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "key": "val"
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792742443192_qpbrv",
+    "timestamp": "2026-10-23T08:00:43.192Z",
+    "action": "RELEASE_ROLLBACK",
+    "adminUser": "test_admin",
+    "targetReleaseId": "test_rel_1792742443182",
+    "versionName": "9.9.9",
+    "details": {
+      "reason": "Unit test rollback simulation",
+      "newActiveVersion": null
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792742443188_6ujth",
+    "timestamp": "2026-10-23T08:00:43.188Z",
+    "action": "TEST_AUDIT_ACTION",
+    "adminUser": "test_admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "key": "val"
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792741476948_62ocu",
+    "timestamp": "2026-10-23T07:44:36.948Z",
+    "action": "RELEASE_ROLLBACK",
+    "adminUser": "test_admin",
+    "targetReleaseId": "test_rel_1792741476933",
+    "versionName": "9.9.9",
+    "details": {
+      "reason": "Unit test rollback simulation",
+      "newActiveVersion": null
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792741476942_btlt7",
+    "timestamp": "2026-10-23T07:44:36.942Z",
+    "action": "TEST_AUDIT_ACTION",
+    "adminUser": "test_admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "key": "val"
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792740890353_5qnv3",
+    "timestamp": "2026-10-23T07:34:50.353Z",
+    "action": "RELEASE_ROLLBACK",
+    "adminUser": "test_admin",
+    "targetReleaseId": "test_rel_1792740890326",
+    "versionName": "9.9.9",
+    "details": {
+      "reason": "Unit test rollback simulation",
+      "newActiveVersion": null
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792740890346_scm9y",
+    "timestamp": "2026-10-23T07:34:50.346Z",
+    "action": "TEST_AUDIT_ACTION",
+    "adminUser": "test_admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "key": "val"
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792740798967_bowfe",
+    "timestamp": "2026-10-23T07:33:18.967Z",
+    "action": "RELEASE_ROLLBACK",
+    "adminUser": "test_admin",
+    "targetReleaseId": "test_rel_1792740798956",
+    "versionName": "9.9.9",
+    "details": {
+      "reason": "Unit test rollback simulation",
+      "newActiveVersion": null
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792740798962_pbroc",
+    "timestamp": "2026-10-23T07:33:18.962Z",
+    "action": "TEST_AUDIT_ACTION",
+    "adminUser": "test_admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "key": "val"
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792739243562_ys4f0",
+    "timestamp": "2026-10-23T07:07:23.562Z",
+    "action": "RELEASE_ROLLBACK",
+    "adminUser": "test_admin",
+    "targetReleaseId": "test_rel_1792739243548",
+    "versionName": "9.9.9",
+    "details": {
+      "reason": "Unit test rollback simulation",
+      "newActiveVersion": null
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792739243555_w6sd0",
+    "timestamp": "2026-10-23T07:07:23.555Z",
+    "action": "TEST_AUDIT_ACTION",
+    "adminUser": "test_admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "key": "val"
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792738683971_gz2j1",
+    "timestamp": "2026-10-23T06:58:03.971Z",
+    "action": "RELEASE_ROLLBACK",
+    "adminUser": "test_admin",
+    "targetReleaseId": "test_rel_1792738683953",
+    "versionName": "9.9.9",
+    "details": {
+      "reason": "Unit test rollback simulation",
+      "newActiveVersion": null
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792738683966_qwr40",
+    "timestamp": "2026-10-23T06:58:03.966Z",
+    "action": "TEST_AUDIT_ACTION",
+    "adminUser": "test_admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "key": "val"
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792738655068_4kxdw",
+    "timestamp": "2026-10-23T06:57:35.068Z",
+    "action": "RELEASE_ROLLBACK",
+    "adminUser": "test_admin",
+    "targetReleaseId": "test_rel_1792738655059",
+    "versionName": "9.9.9",
+    "details": {
+      "reason": "Unit test rollback simulation",
+      "newActiveVersion": null
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792738655064_7iv8o",
+    "timestamp": "2026-10-23T06:57:35.064Z",
+    "action": "TEST_AUDIT_ACTION",
+    "adminUser": "test_admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "key": "val"
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792738087831_llyjk",
+    "timestamp": "2026-10-23T06:48:07.832Z",
+    "action": "ADMIN_LOGIN_SUCCESS",
+    "adminUser": "admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "message": "Authenticated successfully"
+    },
+    "ip": "::1"
+  },
+  {
+    "id": "audit_1792737963226_wrpbm",
+    "timestamp": "2026-10-23T06:46:03.226Z",
+    "action": "RELEASE_ROLLBACK",
+    "adminUser": "test_admin",
+    "targetReleaseId": "test_rel_1792737963215",
+    "versionName": "9.9.9",
+    "details": {
+      "reason": "Unit test rollback simulation",
+      "newActiveVersion": null
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792737963221_vfb1e",
+    "timestamp": "2026-10-23T06:46:03.221Z",
+    "action": "TEST_AUDIT_ACTION",
+    "adminUser": "test_admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "key": "val"
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792737851555_ufvn0",
+    "timestamp": "2026-10-23T06:44:11.555Z",
+    "action": "RELEASE_ROLLBACK",
+    "adminUser": "test_admin",
+    "targetReleaseId": "test_rel_1792737851546",
+    "versionName": "9.9.9",
+    "details": {
+      "reason": "Unit test rollback simulation",
+      "newActiveVersion": null
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792737851551_rz910",
+    "timestamp": "2026-10-23T06:44:11.551Z",
+    "action": "TEST_AUDIT_ACTION",
+    "adminUser": "test_admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "key": "val"
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792737638164_dhkjm",
+    "timestamp": "2026-10-23T06:40:38.164Z",
+    "action": "RELEASE_ROLLBACK",
+    "adminUser": "test_admin",
+    "targetReleaseId": "test_rel_1792737638154",
+    "versionName": "9.9.9",
+    "details": {
+      "reason": "Unit test rollback simulation",
+      "newActiveVersion": null
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792737638159_l2op8",
+    "timestamp": "2026-10-23T06:40:38.160Z",
+    "action": "TEST_AUDIT_ACTION",
+    "adminUser": "test_admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "key": "val"
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792737494168_s9unq",
+    "timestamp": "2026-10-23T06:38:14.168Z",
+    "action": "RELEASE_ROLLBACK",
+    "adminUser": "test_admin",
+    "targetReleaseId": "test_rel_1792737494144",
+    "versionName": "9.9.9",
+    "details": {
+      "reason": "Unit test rollback simulation",
+      "newActiveVersion": null
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792737494161_km0cj",
+    "timestamp": "2026-10-23T06:38:14.161Z",
+    "action": "TEST_AUDIT_ACTION",
+    "adminUser": "test_admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "key": "val"
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792736954567_d0brr",
+    "timestamp": "2026-10-23T06:29:14.567Z",
+    "action": "RELEASE_ROLLBACK",
+    "adminUser": "test_admin",
+    "targetReleaseId": "test_rel_1792736954555",
+    "versionName": "9.9.9",
+    "details": {
+      "reason": "Unit test rollback simulation",
+      "newActiveVersion": null
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792736954561_r2bwu",
+    "timestamp": "2026-10-23T06:29:14.561Z",
+    "action": "TEST_AUDIT_ACTION",
+    "adminUser": "test_admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "key": "val"
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792736543801_6pwhm",
+    "timestamp": "2026-10-23T06:22:23.801Z",
+    "action": "ADMIN_LOGIN_SUCCESS",
+    "adminUser": "admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "message": "Authenticated successfully"
+    },
+    "ip": "::1"
+  },
+  {
+    "id": "audit_1792736431289_q39jm",
+    "timestamp": "2026-10-23T06:20:31.289Z",
+    "action": "ADMIN_LOGIN_SUCCESS",
+    "adminUser": "admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "message": "Authenticated successfully"
+    },
+    "ip": "::1"
+  },
+  {
+    "id": "audit_1792736421366_jliiz",
+    "timestamp": "2026-10-23T06:20:21.366Z",
+    "action": "ADMIN_LOGIN_SUCCESS",
+    "adminUser": "admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "message": "Authenticated successfully"
+    },
+    "ip": "::1"
+  },
+  {
+    "id": "audit_1792736136791_saimh",
+    "timestamp": "2026-10-23T06:15:36.791Z",
+    "action": "RELEASE_ROLLBACK",
+    "adminUser": "test_admin",
+    "targetReleaseId": "test_rel_1792736136780",
+    "versionName": "9.9.9",
+    "details": {
+      "reason": "Unit test rollback simulation",
+      "newActiveVersion": null
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792736136786_ub3cu",
+    "timestamp": "2026-10-23T06:15:36.786Z",
+    "action": "TEST_AUDIT_ACTION",
+    "adminUser": "test_admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "key": "val"
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792735971661_j6161",
+    "timestamp": "2026-10-23T06:12:51.661Z",
+    "action": "RELEASE_ROLLBACK",
+    "adminUser": "test_admin",
+    "targetReleaseId": "test_rel_1792735971651",
+    "versionName": "9.9.9",
+    "details": {
+      "reason": "Unit test rollback simulation",
+      "newActiveVersion": null
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792735971657_2ofh7",
+    "timestamp": "2026-10-23T06:12:51.657Z",
+    "action": "TEST_AUDIT_ACTION",
+    "adminUser": "test_admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "key": "val"
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792735911366_24yew",
+    "timestamp": "2026-10-23T06:11:51.366Z",
+    "action": "RELEASE_ROLLBACK",
+    "adminUser": "test_admin",
+    "targetReleaseId": "test_rel_1792735911357",
+    "versionName": "9.9.9",
+    "details": {
+      "reason": "Unit test rollback simulation",
+      "newActiveVersion": null
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792735911363_xsrqo",
+    "timestamp": "2026-10-23T06:11:51.363Z",
+    "action": "TEST_AUDIT_ACTION",
+    "adminUser": "test_admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "key": "val"
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792735851977_6pf20",
+    "timestamp": "2026-10-23T06:10:51.977Z",
+    "action": "RELEASE_ROLLBACK",
+    "adminUser": "test_admin",
+    "targetReleaseId": "test_rel_1792735851970",
+    "versionName": "9.9.9",
+    "details": {
+      "reason": "Unit test rollback simulation",
+      "newActiveVersion": null
+    },
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "audit_1792735851974_khei2",
+    "timestamp": "2026-10-23T06:10:51.974Z",
+    "action": "TEST_AUDIT_ACTION",
+    "adminUser": "test_admin",
+    "targetReleaseId": null,
+    "versionName": null,
+    "details": {
+      "key": "val"
+    },
+    "ip": "127.0.0.1"
+  }
+]

@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { AppProvider } from '../context/AppContext';
 import { VoiceAssistantPanel } from '../components/VoiceAssistantPanel';
-import { InstallPromptModal } from '../components/InstallPromptModal';
+import { Header } from '../components/Header';
 import { SignageOcrPanel } from '../components/SignageOcrPanel';
 import {
   parseVoiceCommand,
@@ -192,19 +192,20 @@ describe('Blind-First Mobile PWA & Voice-First Interaction', () => {
     });
   });
 
-  describe('3. PWA Installation & Signage OCR Features', () => {
-    it('renders PWA installation guide with Android and iOS steps', () => {
-      const handleClose = vi.fn();
-      render(<InstallPromptModal isOpen={true} onClose={handleClose} deferredPrompt={null} />);
+  describe('3. Android Native Architecture & Signage OCR Features', () => {
+    it('verifies Header maintains focused native controls without web PWA install prompts', () => {
+      render(
+        <AppProvider>
+          <Header />
+        </AppProvider>
+      );
 
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
-      expect(screen.getByText(/Install Mobile App \(PWA Guide\)/i)).toBeInTheDocument();
-      expect(screen.getByText(/Android \(Chrome \/ Edge \/ Samsung Internet\)/i)).toBeInTheDocument();
-      expect(screen.getByText(/iOS \/ iPhone \(Safari\)/i)).toBeInTheDocument();
+      // PWA install button is removed in Android-first architecture
+      expect(screen.queryByTitle(/Install Mobile App \(PWA\)/i)).not.toBeInTheDocument();
 
-      const closeBtn = screen.getByRole('button', { name: /Close mobile installation guide/i });
-      fireEvent.click(closeBtn);
-      expect(handleClose).toHaveBeenCalled();
+      // Core navigation and accessibility controls are present
+      expect(screen.getByTitle(/Switch Language/i)).toBeInTheDocument();
+      expect(screen.getByTitle(/Toggle theme/i)).toBeInTheDocument();
     });
 
     it('matches known indoor signage patterns and provides spoken confirmation', async () => {

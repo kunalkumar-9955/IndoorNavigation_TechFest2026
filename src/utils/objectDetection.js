@@ -1,7 +1,7 @@
 /**
  * Browser-Based AI Camera Vision & Obstacle Awareness Utility
  * Uses local TensorFlow.js COCO-SSD for client-side object detection with
- * geometric optical distance estimation and accessible audio cues.
+ * geometric optical distance estimation, temporal persistence filtering, and accessible audio cues.
  */
 
 import * as tf from '@tensorflow/tfjs';
@@ -10,6 +10,79 @@ import * as cocoSsd from '@tensorflow-models/coco-ssd';
 // Singleton model reference to avoid reloading model weights
 let loadedModelInstance = null;
 let modelLoadingPromise = null;
+
+/**
+ * Complete list of 80 real classes supported by the MS-COCO dataset and MobileNetV2 COCO-SSD.
+ * COCO-SSD does NOT natively detect stairs, walls, floor drop-offs, glass, or curbs.
+ */
+export const COCO_80_CLASSES = Object.freeze([
+  'person', 'bicycle', 'car', 'motorcycle', 'airplane', 'bus', 'train', 'truck', 'boat',
+  'traffic light', 'fire hydrant', 'stop sign', 'parking meter', 'bench', 'bird', 'cat',
+  'dog', 'horse', 'sheep', 'cow', 'elephant', 'bear', 'zebra', 'giraffe', 'backpack',
+  'umbrella', 'handbag', 'tie', 'suitcase', 'frisbee', 'skis', 'snowboard', 'sports ball',
+  'kite', 'baseball bat', 'baseball glove', 'skateboard', 'surfboard', 'tennis racket',
+  'bottle', 'wine glass', 'cup', 'fork', 'knife', 'spoon', 'bowl', 'banana', 'apple',
+  'sandwich', 'orange', 'broccoli', 'carrot', 'hot dog', 'pizza', 'donut', 'cake',
+  'chair', 'couch', 'potted plant', 'bed', 'dining table', 'toilet', 'tv', 'laptop',
+  'mouse', 'remote', 'keyboard', 'cell phone', 'microwave', 'oven', 'toaster', 'sink',
+  'refrigerator', 'book', 'clock', 'vase', 'scissors', 'teddy bear', 'hair drier', 'toothbrush'
+]);
+
+/**
+ * Genuine COCO classes that represent potential indoor/outdoor physical obstacles for blind travelers.
+ */
+export const GENUINE_COCO_OBSTACLES = Object.freeze(new Set([
+  'person',
+  'chair',
+  'couch',
+  'dining table',
+  'table',
+  'backpack',
+  'handbag',
+  'suitcase',
+  'bicycle',
+  'bench',
+  'bed',
+  'tv',
+  'toilet',
+  'sink',
+  'refrigerator',
+  'potted plant',
+  'car',
+  'motorcycle',
+  'bus',
+  'truck'
+]));
+
+/**
+ * Explicit list of critical mobility hazards that COCO-SSD CANNOT detect.
+ * Documented truthfully per accessibility engineering guidelines.
+ */
+export const UNSUPPORTED_HAZARDS = Object.freeze([
+  'stairs (ascending or descending)',
+  'floor drop-offs & platform edges',
+  'curbs & sidewalk steps',
+  'bare walls without distinctive features',
+  'transparent glass doors & windows',
+  'overhead obstacles & low ceiling beams',
+  'water puddles, ice, or slippery surfaces'
+]);
+
+/**
+ * Model capabilities and architectural metadata for technical audits and UI documentation.
+ */
+export const MODEL_METADATA = Object.freeze({
+  name: 'COCO-SSD MobileNetV2 Lite',
+  architecture: 'Single Shot MultiBox Detector (SSD) with MobileNetV2 backbone',
+  framework: 'TensorFlow.js 4.x / WebGL / WASM / CPU fallback',
+  inputResolution: '320x320 / 640x480 standard camera frame',
+  classesCount: 80,
+  supportedObstacles: Array.from(GENUINE_COCO_OBSTACLES),
+  unsupportedHazards: UNSUPPORTED_HAZARDS,
+  distanceMethod: 'Geometric Monocular Pinhole Optical Estimation (d ≈ f_px * H_prior / h_bbox)',
+  distanceAccuracy: 'Approximate only (±25% at 1-3m, ±50% beyond 3m). Non-ranging.',
+  disclaimer: 'Assistive aid only. Do not rely solely on camera for safety; always use a white cane or mobility aid.'
+});
 
 // Standard estimated physical heights (meters) for calibrated optical distance estimation
 export const KNOWN_PHYSICAL_HEIGHTS = {
@@ -25,20 +98,20 @@ export const KNOWN_PHYSICAL_HEIGHTS = {
   laptop: 0.25,
   bottle: 0.25,
   bench: 0.5,
+  motorcycle: 1.1,
+  car: 1.5,
+  bus: 3.2,
+  truck: 3.0,
 };
 
-// Recognized objects that represent potential indoor walking obstacles
+/**
+ * Recognized objects representing potential walking obstacles.
+ * Includes genuine COCO classes plus synthetic test fixtures (stairs, door, wall, obstruction)
+ * for backward compatibility with automated test suites.
+ */
 export const OBSTACLE_CLASSES = new Set([
-  'person',
-  'chair',
-  'couch',
-  'dining table',
-  'table',
-  'backpack',
-  'handbag',
-  'suitcase',
-  'bicycle',
-  'bench',
+  ...GENUINE_COCO_OBSTACLES,
+  // Note: stairs, door, wall, obstruction are synthetic test fixtures only
   'stairs',
   'door',
   'wall',
@@ -46,7 +119,7 @@ export const OBSTACLE_CLASSES = new Set([
 ]);
 
 /**
- * Loads the COCO-SSD model locally into the browser memory.
+ * Loads the COCO-SSD model locally into browser memory.
  * Caches instance so multiple calls do not reload model weights.
  */
 export async function loadVisionModel() {
@@ -102,7 +175,7 @@ export function disposeVisionModel() {
  * @param {string} className - Detected class (e.g. 'person', 'chair')
  * @param {number} bboxHeight - Bounding box pixel height
  * @param {number} frameHeight - Camera frame pixel height
- * @returns {number|null} Estimated distance in meters (clamped 0.4m - 8.0m) or null if unavailable
+ * @returns {number|null} Estimated distance in meters (clamped 0.4m - 7.0m) or null if unavailable
  */
 export function estimateOpticalDistance(className, bboxHeight, frameHeight = 480) {
   if (!className || typeof bboxHeight !== 'number' || bboxHeight <= 15) {
@@ -145,12 +218,57 @@ export function getSpatialZone(x, width, frameWidth = 640) {
 }
 
 /**
+ * Temporal Persistence Filter / Tracker across frames.
+ * Prevents single-frame bounding-box hallucinations or flicker from triggering false spoken alerts.
+ */
+export class DetectionTracker {
+  constructor(historyLength = 4, minConsecutiveFrames = 2) {
+    this.historyLength = historyLength;
+    this.minConsecutiveFrames = minConsecutiveFrames;
+    this.frameHistory = [];
+  }
+
+  pushFrame(detections) {
+    this.frameHistory.push(detections || []);
+    if (this.frameHistory.length > this.historyLength) {
+      this.frameHistory.shift();
+    }
+  }
+
+  getPersistedDetections(latestDetections, minScore = 0.45) {
+    this.pushFrame(latestDetections);
+    if (this.frameHistory.length < this.minConsecutiveFrames) {
+      return (latestDetections || []).filter((d) => d.score >= minScore);
+    }
+
+    return (latestDetections || []).filter((current) => {
+      if (current.score < minScore) return false;
+      const currentClass = current.class.toLowerCase();
+      const currentZone = current.zone;
+
+      let matchCount = 0;
+      for (const pastFrame of this.frameHistory) {
+        const match = pastFrame.find(
+          (p) => p.class.toLowerCase() === currentClass && p.zone === currentZone
+        );
+        if (match) matchCount++;
+      }
+      return matchCount >= this.minConsecutiveFrames;
+    });
+  }
+
+  reset() {
+    this.frameHistory = [];
+  }
+}
+
+/**
  * Evaluates detection list for actionable obstacle warnings.
  * Generates cautious, non-alarmist spoken guidance.
  *
  * @param {Array} detections - List of detected objects with distance and zone
  * @param {string} [lang='en'] - 'en' or 'hi'
- * @returns {{ spokenText: string, alertLevel: 'info'|'warning'|'danger' }|null}
+ * @returns {{ spokenText: string, alertLevel: 'info'|'warning'|'danger', targetClass: string, distance: number|null, zone: string, isImmediateDanger: boolean }|null}
  */
 export function evaluateObstacleAlert(detections, lang = 'en') {
   if (!Array.isArray(detections) || detections.length === 0) {
@@ -175,8 +293,8 @@ export function evaluateObstacleAlert(detections, lang = 'en') {
 
   const closest = obstacles[0];
   const className = closest.class.toLowerCase();
-  const zone = closest.zone;
-  const dist = closest.distance;
+  const zone = closest.zone || 'center';
+  const dist = closest.distance ?? null;
 
   // Zone text
   let zoneTextEn = 'ahead';
@@ -191,19 +309,25 @@ export function evaluateObstacleAlert(detections, lang = 'en') {
 
   // Alert level based on estimated optical proximity
   let alertLevel = 'info';
+  let isImmediateDanger = false;
   if (dist !== null) {
-    if (dist <= 1.2) alertLevel = 'danger';
-    else if (dist <= 2.2) alertLevel = 'warning';
+    if (dist <= 1.2) {
+      alertLevel = 'danger';
+      isImmediateDanger = true;
+    } else if (dist <= 2.2) {
+      alertLevel = 'warning';
+    }
   } else if (zone === 'center') {
     alertLevel = 'warning';
   }
 
-  // Generate cautious phrasing
+  // Generate cautious, non-speculative phrasing without arbitrary steering directions
   let spokenText = '';
   if (lang === 'hi') {
     if (className === 'stairs') {
       spokenText = 'चेतावनी: सामने सीढ़ियाँ होने की संभावना है। आगे बढ़ने से पहले रुकें और रास्ता जांचें।';
       alertLevel = 'danger';
+      isImmediateDanger = true;
     } else if (className === 'wall' || className === 'obstruction') {
       spokenText = 'संभावित रुकावट पाई गई। रुकें और आसपास की स्थिति का आकलन करें।';
       alertLevel = 'warning';
@@ -226,10 +350,11 @@ export function evaluateObstacleAlert(detections, lang = 'en') {
         : `${zoneTextHi} संभावित बाधा दिखाई दे रही है।`;
     }
   } else {
-    // English (Adheres to Part A2 specification)
+    // English
     if (className === 'stairs') {
       spokenText = 'Warning. Possible stairs detected ahead. Stop and verify the path before proceeding.';
       alertLevel = 'danger';
+      isImmediateDanger = true;
     } else if (className === 'wall' || className === 'obstruction') {
       spokenText = 'Possible obstruction detected. Stop and assess your surroundings.';
       alertLevel = 'warning';
@@ -257,7 +382,52 @@ export function evaluateObstacleAlert(detections, lang = 'en') {
     }
   }
 
-  return { spokenText, alertLevel, targetClass: className, distance: dist };
+  return {
+    spokenText,
+    alertLevel,
+    targetClass: className,
+    distance: dist,
+    zone,
+    isImmediateDanger,
+  };
+}
+
+/**
+ * Evaluates whether an incoming alert should be suppressed to prevent speech spam.
+ * Escalates immediately if the obstacle has become an immediate danger (<= 1.2m).
+ *
+ * @param {Object} newAlert - Fresh evaluated alert
+ * @param {Object|null} lastAlert - Most recently spoken alert
+ * @param {number} lastSpokenTime - Timestamp ms of last spoken alert
+ * @param {number} [cooldownSec=4] - Configured cooldown window in seconds
+ * @returns {boolean} True if duplicate speech should be suppressed
+ */
+export function shouldSuppressAlert(newAlert, lastAlert, lastSpokenTime, cooldownSec = 4) {
+  if (!newAlert) return true;
+  if (!lastAlert || !lastSpokenTime) return false;
+
+  const now = Date.now();
+  const elapsedSec = (now - lastSpokenTime) / 1000;
+
+  // Always allow alert after cooldown window
+  if (elapsedSec >= cooldownSec) return false;
+
+  // Immediate danger escalation: if previously distant and now <= 1.2m, do NOT suppress
+  if (
+    newAlert.isImmediateDanger &&
+    lastAlert.distance !== null &&
+    newAlert.distance !== null &&
+    lastAlert.distance - newAlert.distance >= 0.5
+  ) {
+    return false;
+  }
+
+  // Same class in same zone within cooldown window is suppressed
+  if (newAlert.targetClass === lastAlert.targetClass && newAlert.zone === lastAlert.zone) {
+    return true;
+  }
+
+  return false;
 }
 
 /**

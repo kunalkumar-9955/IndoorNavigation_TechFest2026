@@ -1,31 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { useApp } from '../context/AppContext';
-import { Compass, Volume2, Moon, Sun, Contrast, Wifi, WifiOff, Languages, Smartphone } from 'lucide-react';
-import { InstallPromptModal } from './InstallPromptModal';
+import { Compass, Volume2, Moon, Sun, Contrast, Wifi, WifiOff, Languages } from 'lucide-react';
 
 export function Header() {
   const {
     theme,
     setTheme,
-    capabilities,
     announceVoice,
     language,
     setLanguage,
     isOnline,
     t,
+    audioEngineStatus,
+    activateAndTestAudio,
   } = useApp();
-
-  const [deferredPrompt, setDeferredPrompt] = useState(null);
-  const [isInstallModalOpen, setIsInstallModalOpen] = useState(false);
-
-  useEffect(() => {
-    const handler = (e) => {
-      e.preventDefault();
-      setDeferredPrompt(e);
-    };
-    window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
-  }, []);
 
   const cycleTheme = () => {
     let nextTheme = 'dark';
@@ -110,43 +98,41 @@ export function Header() {
             </span>
           </button>
 
-          {/* Install Mobile PWA Button */}
+          {/* Truthful Voice Audio Status & Activation */}
           <button
             type="button"
             className="btn btn-secondary header-btn"
-            onClick={() => setIsInstallModalOpen(true)}
-            aria-label={t('installAppAria')}
-            title="Install Mobile App (PWA)"
-          >
-            <Smartphone size={18} aria-hidden="true" />
-            <span>{t('installApp')}</span>
-          </button>
-
-          {/* Voice Capability Status */}
-          <button
-            type="button"
-            className="btn btn-secondary header-btn"
-            onClick={() =>
-              announceVoice(
-                language === 'hi'
-                  ? 'ब्राउज़र स्पीच सिंथेसिस का उपयोग करके आवाज मार्गदर्शन चालू है।'
-                  : 'Voice guidance is operational using browser speech synthesis.'
-              )
-            }
-            aria-label="Test screen voice announcement"
-            title="Test voice announcement"
+            onClick={activateAndTestAudio}
+            aria-label={`Audio status: ${audioEngineStatus}. Activate to test speech output.`}
+            title="Activate and test voice guidance audio"
+            style={{
+              borderColor:
+                audioEngineStatus === 'speaking'
+                  ? 'var(--accent-primary)'
+                  : audioEngineStatus === 'ready'
+                  ? 'var(--accent-accessible)'
+                  : audioEngineStatus === 'failed'
+                  ? 'var(--accent-danger)'
+                  : undefined,
+            }}
           >
             <Volume2 size={18} aria-hidden="true" />
-            <span>{capabilities.speechSynthesis ? t('voiceStatusReady') : t('voiceStatusUnavailable')}</span>
+            <span>
+              {audioEngineStatus === 'speaking'
+                ? language === 'hi'
+                  ? 'बोल रहा है...'
+                  : 'Speaking...'
+                : audioEngineStatus === 'ready'
+                ? t('voiceStatusReady')
+                : audioEngineStatus === 'failed'
+                ? t('voiceStatusUnavailable')
+                : language === 'hi'
+                ? 'आवाज चालू करें'
+                : 'Activate Audio'}
+            </span>
           </button>
         </div>
       </header>
-
-      <InstallPromptModal
-        isOpen={isInstallModalOpen}
-        onClose={() => setIsInstallModalOpen(false)}
-        deferredPrompt={deferredPrompt}
-      />
     </>
   );
 }

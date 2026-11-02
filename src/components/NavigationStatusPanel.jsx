@@ -1,7 +1,7 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import { NAVIGATION_STATES } from '../context/navigationStates';
-import { Building2, Navigation, Target, Accessibility, QrCode, Activity } from 'lucide-react';
+import { Building2, Navigation, Target, Accessibility, QrCode, Activity, Sparkles } from 'lucide-react';
 
 export function NavigationStatusPanel() {
   const {
@@ -15,6 +15,8 @@ export function NavigationStatusPanel() {
     currentStepIndex,
     routeInstructions,
     language,
+    activeUpdateData,
+    setActiveUpdateData,
   } = useApp();
 
   const activeFloor = (buildingData?.floors || []).find((f) => f.floorId === selectedFloorId);
@@ -90,7 +92,50 @@ export function NavigationStatusPanel() {
   const statusInfo = getLifecycleBadge();
 
   return (
-    <section className="status-panel" aria-label="Current Navigation Status" role="region">
+    <section className="status-panel compact-mobile-bar" aria-label="Current Navigation Status" role="region">
+      {/* App Update Available Notification Bar */}
+      {activeUpdateData?.updateAvailable && (
+        <div
+          className="update-banner-card"
+          style={{
+            gridColumn: '1 / -1',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.2), rgba(16, 185, 129, 0.15))',
+            border: '2px solid var(--primary)',
+            borderRadius: '12px',
+            padding: '12px 16px',
+            marginBottom: '4px',
+            flexWrap: 'wrap',
+            gap: '8px',
+          }}
+          role="alert"
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <Sparkles size={22} color="var(--primary)" />
+            <div>
+              <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-main)' }}>
+                {language === 'hi' ? '🚀 नया ऐप अपडेट उपलब्ध है!' : '🚀 New App Update Available!'}
+              </div>
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                {activeUpdateData.latestRelease?.versionName || 'v1.1.0'} •{' '}
+                {language === 'hi' ? 'सुधार और नई सुविधाएं' : 'Latest features & performance fixes'}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            style={{ fontWeight: 700, padding: '8px 16px', borderRadius: '8px', cursor: 'pointer' }}
+            onClick={() => setActiveUpdateData({ ...activeUpdateData })}
+            aria-label={language === 'hi' ? 'अभी ऐप अपडेट करें' : 'Update application now'}
+          >
+            {language === 'hi' ? 'अभी अपडेट करें' : 'Update Now'}
+          </button>
+        </div>
+      )}
+
       {/* 1. Facility & Floor */}
       <div className="status-card">
         <span className="status-card-header">

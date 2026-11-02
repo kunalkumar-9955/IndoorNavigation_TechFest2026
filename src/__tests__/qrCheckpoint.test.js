@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { parseQrCheckpoint, validateQrCheckpoint, generateQrPayload } from '../utils/qrCheckpoint';
+import {
+  parseQrCheckpoint,
+  validateQrCheckpoint,
+  generateQrPayload,
+  getAllCheckpoints,
+  isOffRoute,
+} from '../utils/qrCheckpoint';
 import { SAMPLE_BUILDING } from '../data/sampleBuilding';
 
 describe('QR Checkpoint Parser & Validator (Task 5 & Task 9)', () => {
@@ -11,6 +17,31 @@ describe('QR Checkpoint Parser & Validator (Task 5 & Task 9)', () => {
     expect(result.data.buildingId).toBe('BUILDING_DEMO');
     expect(result.data.floorId).toBe('FLOOR_1');
     expect(result.data.locationId).toBe('ENTRANCE_MAIN');
+  });
+
+  it('correctly parses a JSON formatted checkpoint payload', () => {
+    const jsonPayload = JSON.stringify({
+      type: 'INDOOR_NAV',
+      buildingId: 'BUILDING_DEMO',
+      floorId: 'FLOOR_1',
+      locationId: 'ROOM_101',
+    });
+    const result = parseQrCheckpoint(jsonPayload);
+
+    expect(result.success).toBe(true);
+    expect(result.data.buildingId).toBe('BUILDING_DEMO');
+    expect(result.data.floorId).toBe('FLOOR_1');
+    expect(result.data.locationId).toBe('ROOM_101');
+  });
+
+  it('correctly extracts payload from a URL with hash', () => {
+    const url = 'https://indoornav.example.com/#INDOOR_NAV:BUILDING_DEMO:FLOOR_1:JUNCTION_1';
+    const result = parseQrCheckpoint(url);
+
+    expect(result.success).toBe(true);
+    expect(result.data.buildingId).toBe('BUILDING_DEMO');
+    expect(result.data.floorId).toBe('FLOOR_1');
+    expect(result.data.locationId).toBe('JUNCTION_1');
   });
 
   it('rejects malformed payloads with missing segments or incorrect prefix', () => {
@@ -72,4 +103,31 @@ describe('QR Checkpoint Parser & Validator (Task 5 & Task 9)', () => {
     const validation = validateQrCheckpoint(generated, SAMPLE_BUILDING);
     expect(validation.isValid).toBe(true);
   });
+
+  it('retrieves all registered checkpoints with valid payloads via getAllCheckpoints', () => {
+    const all = getAllCheckpoints(SAMPLE_BUILDING);
+    expect(all.length).toBe(SAMPLE_BUILDING.locations.length);
+    expect(all.length).toBeGreaterThan(5);
+
+    const first = all[0];
+    expect(first.payload).toContain('INDOOR_NAV:BUILDING_DEMO:');
+    expect(first.label).toBeDefined();
+    expect(first.floorName).toBeDefined();
+  });
+
+  it('identifies off-route deviations correctly using isOffRoute', () => {
+    const mockRoute = {
+      success: true,
+      nodes: ['ENTRANCE_MAIN', 'CORRIDOR_W', 'JUNCTION_1', 'ROOM_101'],
+    };
+
+    // Nodes on route
+    expect(isOffRoute(mockRoute, 'JUNCTION_1')).toBe(false);
+    expect(isOffRoute(mockRoute, 'ROOM_101')).toBe(false);
+
+    // Node off route (e.g. user turned into Room 102 or elevator)
+    expect(isOffRoute(mockRoute, 'ROOM_102')).toBe(true);
+    expect(isOffRoute(mockRoute, 'ELEVATOR_1')).toBe(true);
+  });
 });
+

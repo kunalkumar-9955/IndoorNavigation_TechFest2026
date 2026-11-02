@@ -9,11 +9,12 @@ createRoot(document.getElementById('root')).render(
   </StrictMode>,
 );
 
-// Register lightweight offline Service Worker in production
-if (typeof window !== 'undefined' && 'serviceWorker' in navigator && import.meta.env.PROD) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch((err) => {
-      console.warn('SW registration skipped:', err);
-    });
+// Android-first Capacitor app: WebView loads bundled assets locally without service worker caching
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then((registrations) => {
+    for (const registration of registrations) {
+      registration.unregister().catch(() => {});
+    }
   });
 }
+

@@ -33,7 +33,12 @@ export function Dashboard() {
         <VoiceAssistantPanel />
       </div>
 
-      {/* 3. Advanced / Demo Tools Accordion (Collapsed by default for clean Google Maps-style UI) */}
+      {/* 3. Accessible Destination & Location Selection Fallback (For noisy rooms or manual control) */}
+      <div style={{ width: '100%' }}>
+        <LocationSelector />
+      </div>
+
+      {/* 4. Developer Diagnostics, Simulation & Testing Suite (Collapsed by default) */}
       <details
         className="advanced-tools-accordion"
         style={{
@@ -60,8 +65,8 @@ export function Dashboard() {
           <Wrench size={20} aria-hidden="true" />
           <span>
             {language === 'hi'
-              ? 'उन्नत उपकरण, मैन्युअल योजना एवं परीक्षण (Advanced / Demo Tools)'
-              : 'Advanced Tools, Manual Planning & Testing (Secondary)'}
+              ? 'डेवलपर डायग्नोस्टिक्स, परीक्षण एवं सिमुलेशन उपकरण'
+              : 'Developer Diagnostics, Simulation & Testing Tools'}
           </span>
         </summary>
 
@@ -71,7 +76,6 @@ export function Dashboard() {
 
           <div className="dashboard-grid">
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-              <LocationSelector />
               <RoutePreview />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>

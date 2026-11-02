@@ -1,0 +1,417 @@
+[
+  {
+    "id": "test_rel_1792758123385",
+    "applicationId": "com.kunal.microsofttechfest2026",
+    "versionName": "9.9.9",
+    "versionCode": 999,
+    "releaseChannel": "beta",
+    "minSupportedVersionCode": 1,
+    "isMandatory": false,
+    "changelog": [
+      "Test change item"
+    ],
+    "downloadUrl": "http://localhost:3001/api/releases/download/test.apk",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "fileSize": 1024,
+    "storageProvider": "local_staging_storage",
+    "status": "rolled_back",
+    "createdAt": "2026-10-23T12:22:03.385Z",
+    "updatedAt": "2026-10-23T12:22:03.394Z",
+    "rollbackReason": "Unit test rollback simulation"
+  },
+  {
+    "id": "rel_1792757271624_3",
+    "applicationId": "com.kunal.microsofttechfest2026",
+    "versionName": "1.1.0",
+    "versionCode": 3,
+    "releaseChannel": "stable",
+    "minSupportedVersionCode": 3,
+    "isMandatory": false,
+    "changelog": [
+      "Improved voice instructions and obstacle alerts."
+    ],
+    "apkFileName": "app-debug.apk",
+    "downloadUrl": "http://localhost:3001/api/releases/download/app-debug.apk",
+    "sha256": "469976ed7438f970c876834192d2fabe545cf2f9d244aad6efa22886566fdf08",
+    "fileSize": 5289751,
+    "storageProvider": "local_staging_storage",
+    "isMockStorage": true,
+    "status": "published",
+    "createdAt": "2026-10-23T12:07:51.624Z",
+    "updatedAt": "2026-10-23T12:07:51.624Z",
+    "publishedAt": "2026-10-23T12:07:51.624Z",
+    "createdBy": "admin"
+  },
+  {
+    "id": "rel_1792757156102_2",
+    "applicationId": "com.kunal.microsofttechfest2026",
+    "versionName": "1.1.0",
+    "versionCode": 2,
+    "releaseChannel": "stable",
+    "minSupportedVersionCode": 1,
+    "isMandatory": false,
+    "changelog": [
+      "Improved voice instructions and obstacle alerts."
+    ],
+    "apkFileName": "app-debug.apk",
+    "downloadUrl": "http://localhost:3001/api/releases/download/app-debug.apk",
+    "sha256": "469976ed7438f970c876834192d2fabe545cf2f9d244aad6efa22886566fdf08",
+    "fileSize": 5289751,
+    "storageProvider": "local_staging_storage",
+    "isMockStorage": true,
+    "status": "archived",
+    "createdAt": "2026-10-23T12:05:56.107Z",
+    "updatedAt": "2026-10-23T12:07:51.623Z",
+    "publishedAt": "2026-10-23T12:05:56.107Z",
+    "createdBy": "admin"
+  },
+  {
+    "id": "test_rel_1792748479852",
+    "applicationId": "com.kunal.microsofttechfest2026",
+    "versionName": "9.9.9",
+    "versionCode": 999,
+    "releaseChannel": "beta",
+    "minSupportedVersionCode": 1,
+    "isMandatory": false,
+    "changelog": [
+      "Test change item"
+    ],
+    "downloadUrl": "http://localhost:3001/api/releases/download/test.apk",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "fileSize": 1024,
+    "storageProvider": "local_staging_storage",
+    "status": "rolled_back",
+    "createdAt": "2026-10-23T09:41:19.852Z",
+    "updatedAt": "2026-10-23T09:41:19.860Z",
+    "rollbackReason": "Unit test rollback simulation"
+  },
+  {
+    "id": "test_rel_1792747980500",
+    "applicationId": "com.kunal.microsofttechfest2026",
+    "versionName": "9.9.9",
+    "versionCode": 999,
+    "releaseChannel": "beta",
+    "minSupportedVersionCode": 1,
+    "isMandatory": false,
+    "changelog": [
+      "Test change item"
+    ],
+    "downloadUrl": "http://localhost:3001/api/releases/download/test.apk",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "fileSize": 1024,
+    "storageProvider": "local_staging_storage",
+    "status": "rolled_back",
+    "createdAt": "2026-10-23T09:33:00.500Z",
+    "updatedAt": "2026-10-23T09:33:00.551Z",
+    "rollbackReason": "Unit test rollback simulation"
+  },
+  {
+    "id": "test_rel_1792745579386",
+    "applicationId": "com.kunal.microsofttechfest2026",
+    "versionName": "9.9.9",
+    "versionCode": 999,
+    "releaseChannel": "beta",
+    "minSupportedVersionCode": 1,
+    "isMandatory": false,
+    "changelog": [
+      "Test change item"
+    ],
+    "downloadUrl": "http://localhost:3001/api/releases/download/test.apk",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "fileSize": 1024,
+    "storageProvider": "local_staging_storage",
+    "status": "rolled_back",
+    "createdAt": "2026-10-23T08:52:59.386Z",
+    "updatedAt": "2026-10-23T08:52:59.396Z",
+    "rollbackReason": "Unit test rollback simulation"
+  },
+  {
+    "id": "test_rel_1792743460732",
+    "applicationId": "com.kunal.microsofttechfest2026",
+    "versionName": "9.9.9",
+    "versionCode": 999,
+    "releaseChannel": "beta",
+    "minSupportedVersionCode": 1,
+    "isMandatory": false,
+    "changelog": [
+      "Test change item"
+    ],
+    "downloadUrl": "http://localhost:3001/api/releases/download/test.apk",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "fileSize": 1024,
+    "storageProvider": "local_staging_storage",
+    "status": "rolled_back",
+    "createdAt": "2026-10-23T08:17:40.732Z",
+    "updatedAt": "2026-10-23T08:17:40.744Z",
+    "rollbackReason": "Unit test rollback simulation"
+  },
+  {
+    "id": "test_rel_1792743397456",
+    "applicationId": "com.kunal.microsofttechfest2026",
+    "versionName": "9.9.9",
+    "versionCode": 999,
+    "releaseChannel": "beta",
+    "minSupportedVersionCode": 1,
+    "isMandatory": false,
+    "changelog": [
+      "Test change item"
+    ],
+    "downloadUrl": "http://localhost:3001/api/releases/download/test.apk",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "fileSize": 1024,
+    "storageProvider": "local_staging_storage",
+    "status": "rolled_back",
+    "createdAt": "2026-10-23T08:16:37.456Z",
+    "updatedAt": "2026-10-23T08:16:37.466Z",
+    "rollbackReason": "Unit test rollback simulation"
+  },
+  {
+    "id": "test_rel_1792743300558",
+    "applicationId": "com.kunal.microsofttechfest2026",
+    "versionName": "9.9.9",
+    "versionCode": 999,
+    "releaseChannel": "beta",
+    "minSupportedVersionCode": 1,
+    "isMandatory": false,
+    "changelog": [
+      "Test change item"
+    ],
+    "downloadUrl": "http://localhost:3001/api/releases/download/test.apk",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "fileSize": 1024,
+    "storageProvider": "local_staging_storage",
+    "status": "rolled_back",
+    "createdAt": "2026-10-23T08:15:00.558Z",
+    "updatedAt": "2026-10-23T08:15:00.566Z",
+    "rollbackReason": "Unit test rollback simulation"
+  },
+  {
+    "id": "test_rel_1792742443182",
+    "applicationId": "com.kunal.microsofttechfest2026",
+    "versionName": "9.9.9",
+    "versionCode": 999,
+    "releaseChannel": "beta",
+    "minSupportedVersionCode": 1,
+    "isMandatory": false,
+    "changelog": [
+      "Test change item"
+    ],
+    "downloadUrl": "http://localhost:3001/api/releases/download/test.apk",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "fileSize": 1024,
+    "storageProvider": "local_staging_storage",
+    "status": "rolled_back",
+    "createdAt": "2026-10-23T08:00:43.182Z",
+    "updatedAt": "2026-10-23T08:00:43.191Z",
+    "rollbackReason": "Unit test rollback simulation"
+  },
+  {
+    "id": "test_rel_1792741476933",
+    "applicationId": "com.kunal.microsofttechfest2026",
+    "versionName": "9.9.9",
+    "versionCode": 999,
+    "releaseChannel": "beta",
+    "minSupportedVersionCode": 1,
+    "isMandatory": false,
+    "changelog": [
+      "Test change item"
+    ],
+    "downloadUrl": "http://localhost:3001/api/releases/download/test.apk",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "fileSize": 1024,
+    "storageProvider": "local_staging_storage",
+    "status": "rolled_back",
+    "createdAt": "2026-10-23T07:44:36.933Z",
+    "updatedAt": "2026-10-23T07:44:36.946Z",
+    "rollbackReason": "Unit test rollback simulation"
+  },
+  {
+    "id": "test_rel_1792740890326",
+    "applicationId": "com.kunal.microsofttechfest2026",
+    "versionName": "9.9.9",
+    "versionCode": 999,
+    "releaseChannel": "beta",
+    "minSupportedVersionCode": 1,
+    "isMandatory": false,
+    "changelog": [
+      "Test change item"
+    ],
+    "downloadUrl": "http://localhost:3001/api/releases/download/test.apk",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "fileSize": 1024,
+    "storageProvider": "local_staging_storage",
+    "status": "rolled_back",
+    "createdAt": "2026-10-23T07:34:50.326Z",
+    "updatedAt": "2026-10-23T07:34:50.349Z",
+    "rollbackReason": "Unit test rollback simulation"
+  },
+  {
+    "id": "test_rel_1792740798956",
+    "applicationId": "com.kunal.microsofttechfest2026",
+    "versionName": "9.9.9",
+    "versionCode": 999,
+    "releaseChannel": "beta",
+    "minSupportedVersionCode": 1,
+    "isMandatory": false,
+    "changelog": [
+      "Test change item"
+    ],
+    "downloadUrl": "http://localhost:3001/api/releases/download/test.apk",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "fileSize": 1024,
+    "storageProvider": "local_staging_storage",
+    "status": "rolled_back",
+    "createdAt": "2026-10-23T07:33:18.956Z",
+    "updatedAt": "2026-10-23T07:33:18.965Z",
+    "rollbackReason": "Unit test rollback simulation"
+  },
+  {
+    "id": "test_rel_1792739243548",
+    "applicationId": "com.kunal.microsofttechfest2026",
+    "versionName": "9.9.9",
+    "versionCode": 999,
+    "releaseChannel": "beta",
+    "minSupportedVersionCode": 1,
+    "isMandatory": false,
+    "changelog": [
+      "Test change item"
+    ],
+    "downloadUrl": "http://localhost:3001/api/releases/download/test.apk",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "fileSize": 1024,
+    "storageProvider": "local_staging_storage",
+    "status": "rolled_back",
+    "createdAt": "2026-10-23T07:07:23.548Z",
+    "updatedAt": "2026-10-23T07:07:23.560Z",
+    "rollbackReason": "Unit test rollback simulation"
+  },
+  {
+    "id": "test_rel_1792738683953",
+    "applicationId": "com.kunal.microsofttechfest2026",
+    "versionName": "9.9.9",
+    "versionCode": 999,
+    "releaseChannel": "beta",
+    "minSupportedVersionCode": 1,
+    "isMandatory": false,
+    "changelog": [
+      "Test change item"
+    ],
+    "downloadUrl": "http://localhost:3001/api/releases/download/test.apk",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "fileSize": 1024,
+    "storageProvider": "local_staging_storage",
+    "status": "rolled_back",
+    "createdAt": "2026-10-23T06:58:03.953Z",
+    "updatedAt": "2026-10-23T06:58:03.969Z",
+    "rollbackReason": "Unit test rollback simulation"
+  },
+  {
+    "id": "test_rel_1792738655059",
+    "applicationId": "com.kunal.microsofttechfest2026",
+    "versionName": "9.9.9",
+    "versionCode": 999,
+    "releaseChannel": "beta",
+    "minSupportedVersionCode": 1,
+    "isMandatory": false,
+    "changelog": [
+      "Test change item"
+    ],
+    "downloadUrl": "http://localhost:3001/api/releases/download/test.apk",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "fileSize": 1024,
+    "storageProvider": "local_staging_storage",
+    "status": "rolled_back",
+    "createdAt": "2026-10-23T06:57:35.059Z",
+    "updatedAt": "2026-10-23T06:57:35.066Z",
+    "rollbackReason": "Unit test rollback simulation"
+  },
+  {
+    "id": "test_rel_1792737963215",
+    "applicationId": "com.kunal.microsofttechfest2026",
+    "versionName": "9.9.9",
+    "versionCode": 999,
+    "releaseChannel": "beta",
+    "minSupportedVersionCode": 1,
+    "isMandatory": false,
+    "changelog": [
+      "Test change item"
+    ],
+    "downloadUrl": "http://localhost:3001/api/releases/download/test.apk",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "fileSize": 1024,
+    "storageProvider": "local_staging_storage",
+    "status": "rolled_back",
+    "createdAt": "2026-10-23T06:46:03.215Z",
+    "updatedAt": "2026-10-23T06:46:03.224Z",
+    "rollbackReason": "Unit test rollback simulation"
+  },
+  {
+    "id": "test_rel_1792737851546",
+    "applicationId": "com.kunal.microsofttechfest2026",
+    "versionName": "9.9.9",
+    "versionCode": 999,
+    "releaseChannel": "beta",
+    "minSupportedVersionCode": 1,
+    "isMandatory": false,
+    "changelog": [
+      "Test change item"
+    ],
+    "downloadUrl": "http://localhost:3001/api/releases/download/test.apk",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "fileSize": 1024,
+    "storageProvider": "local_staging_storage",
+    "status": "rolled_back",
+    "createdAt": "2026-10-23T06:44:11.546Z",
+    "updatedAt": "2026-10-23T06:44:11.554Z",
+    "rollbackReason": "Unit test rollback simulation"
+  },
+  {
+    "id": "test_rel_1792737638154",
+    "applicationId": "com.kunal.microsofttechfest2026",
+    "versionName": "9.9.9",
+    "versionCode": 999,
+    "releaseChannel": "beta",
+    "minSupportedVersionCode": 1,
+    "isMandatory": false,
+    "changelog": [
+      "Test change item"
+    ],
+    "downloadUrl": "http://localhost:3001/api/releases/download/test.apk",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "fileSize": 1024,
+    "storageProvider": "local_staging_storage",
+    "status": "rolled_back",
+    "createdAt": "2026-10-23T06:40:38.154Z",
+    "updatedAt": "2026-10-23T06:40:38.162Z",
+    "rollbackReason": "Unit test rollback simulation"
+  },
+  {
+    "id": "rel_prod_100",
+    "applicationId": "com.kunal.microsofttechfest2026",
+    "versionName": "1.0.0",
+    "versionCode": 1,
+    "releaseChannel": "stable",
+    "minSupportedVersionCode": 1,
+    "isMandatory": false,
+    "changelog": [
+      "Initial Release for Microsoft TechFest 2026",
+      "Voice-First Onboarding with Hindi and English speech guidance",
+      "Real-time TensorFlow.js AI obstacle awareness with optical distance estimation",
+      "Multi-floor indoor navigation with Dijkstra & A* pathfinding",
+      "Physical tactile haptic patterns for left/right turns and hazard warnings",
+      "QR checkpoint scanning with automatic dynamic route recalculation",
+      "Automated bilingual update checker with cryptographic SHA-256 integrity verification"
+    ],
+    "apkFileName": "indoor-navigation-v1.0.0.apk",
+    "downloadUrl": "http://localhost:3001/api/releases/download/indoor-navigation-v1.0.0.apk",
+    "sha256": "32a5df4fe913beb672c8fda5f09487091b8530783f8956e03374e1b20483a3fa",
+    "fileSize": 5270750,
+    "storageProvider": "local_staging_storage",
+    "isMockStorage": true,
+    "status": "archived",
+    "createdAt": "2026-10-23T12:09:25.000Z",
+    "updatedAt": "2026-10-23T12:05:56.100Z",
+    "publishedAt": "2026-10-23T12:09:25.000Z",
+    "createdBy": "build_pipeline"
+  }
+]

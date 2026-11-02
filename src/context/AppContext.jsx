@@ -3,10 +3,22 @@ import { SAMPLE_BUILDING } from '../data/sampleBuilding';
 import { validateMapData, validateRouteEndpoints, getLocationById } from '../utils/mapValidator';
 import { validateQrCheckpoint } from '../utils/qrCheckpoint';
 import { storage, STORAGE_KEYS } from '../utils/storage';
-import { checkBrowserCapabilities, speakAnnouncement } from '../utils/browserCapabilities';
+import { checkBrowserCapabilities } from '../utils/browserCapabilities';
+import {
+  speak,
+  cancelSpeech,
+  pauseSpeech,
+  resumeSpeech,
+  initializeAudio,
+  testAudioAnnouncement,
+  getAudioStatus,
+  addAudioStatusListener,
+  SPEECH_PRIORITY,
+} from '../services/speechService';
 import { findShortestPath } from '../utils/pathfinding';
 import { generateRouteInstructions } from '../utils/pathInstructions';
 import { t, formatInstructionText } from '../utils/i18n';
+import { updateService } from '../services/updateService';
 
 import { NAVIGATION_STATES } from './navigationStates';
 
@@ -170,15 +182,41 @@ export function AppProvider({ children, initialBuilding = SAMPLE_BUILDING }) {
     }
   }, [language]);
 
-  // Announce text audibly and update screen-reader record
+  // Centralized Audio Subsystem Status (Truthful lifecycle state)
+  const [audioEngineStatus, setAudioEngineStatus] = useState(getAudioStatus);
+
+  useEffect(() => {
+    const unsubscribe = addAudioStatusListener((status) => {
+      setAudioEngineStatus(status);
+    });
+    return unsubscribe;
+  }, []);
+
+  // First-use accessible audio activation & test announcement
+  const activateAndTestAudio = useCallback(async () => {
+    const initRes = await initializeAudio();
+    if (initRes.success) {
+      await testAudioAnnouncement(language);
+      return true;
+    }
+    return false;
+  }, [language]);
+
+  // Announce text audibly through the centralized speech service and update screen-reader record
   const announceVoice = useCallback(
-    (text, force = false) => {
+    (text, force = false, priority = SPEECH_PRIORITY.ROUTINE) => {
       if (navigationState === NAVIGATION_STATES.PAUSED && !force) return;
-      speakAnnouncement(text, {
+
+      const effectivePriority = force ? SPEECH_PRIORITY.SAFETY : priority;
+
+      speak(text, {
+        priority: effectivePriority,
         rate: voiceRate,
         volume: voiceVolume,
         lang: language === 'hi' ? 'hi-IN' : 'en-US',
+        force,
       });
+
       setVoiceStatus({ lastAnnouncement: text, timestamp: Date.now() });
       setAnnouncementHistory((prev) => [
         {
@@ -220,6 +258,69 @@ export function AppProvider({ children, initialBuilding = SAMPLE_BUILDING }) {
   const clearNotification = useCallback(() => {
     setNotification(null);
   }, []);
+
+  // 9. Application Updates State, Auto-Check & Event Handlers
+  const [activeUpdateData, setActiveUpdateData] = useState(null);
+
+  const checkForAppUpdates = useCallback(async (manual = false) => {
+    try {
+      const result = await updateService.checkForUpdates(manual);
+      if (result?.updateAvailable) {
+        if (manual || !result.isPostponed) {
+          setActiveUpdateData(result);
+        }
+        return result;
+      }
+      return result;
+    } catch (err) {
+      console.warn('Update check error:', err);
+      return { updateAvailable: false, error: err.message };
+    }
+  }, []);
+
+  useEffect(() => {
+    // 1. Initial automated check 1.5s after boot
+    const initialTimer = setTimeout(() => {
+      checkForAppUpdates(false);
+    }, 1500);
+
+    // 2. Listen for 'app-release-published' event from Admin Panel
+    const handleReleasePublished = () => {
+      checkForAppUpdates(true);
+    };
+
+    // 3. Listen for direct 'app-update-available' event
+    const handleUpdateAvailable = (e) => {
+      if (e.detail?.updateAvailable) {
+        setActiveUpdateData(e.detail);
+      }
+    };
+
+    // 4. Periodic background check every 45s & on window focus
+    const intervalTimer = setInterval(() => {
+      checkForAppUpdates(false);
+    }, 45000);
+
+    const handleWindowFocus = () => {
+      checkForAppUpdates(false);
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('app-release-published', handleReleasePublished);
+      window.addEventListener('app-update-available', handleUpdateAvailable);
+      window.addEventListener('focus', handleWindowFocus);
+    }
+
+    return () => {
+      clearTimeout(initialTimer);
+      clearInterval(intervalTimer);
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('app-release-published', handleReleasePublished);
+        window.removeEventListener('app-update-available', handleUpdateAvailable);
+        window.removeEventListener('focus', handleWindowFocus);
+      }
+    };
+  }, [checkForAppUpdates]);
 
   // Online / Offline listener
   useEffect(() => {
@@ -369,9 +470,7 @@ export function AppProvider({ children, initialBuilding = SAMPLE_BUILDING }) {
 
   const stopNavigation = useCallback(() => {
     // Cancel any active speech immediately
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
+    cancelSpeech();
     setNavigationState(NAVIGATION_STATES.STOPPED);
     setCurrentStepIndex(0);
     setNavMode(null);
@@ -381,14 +480,13 @@ export function AppProvider({ children, initialBuilding = SAMPLE_BUILDING }) {
   }, [announceVoice, notify, language]);
 
   const pauseVoice = useCallback(() => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
+    pauseSpeech();
     setNavigationState(NAVIGATION_STATES.PAUSED);
     notify(language === 'hi' ? 'आवाज मार्गदर्शन रुका।' : 'Voice guidance paused.', 'info');
   }, [notify, language]);
 
   const resumeVoice = useCallback(() => {
+    resumeSpeech();
     setNavigationState(NAVIGATION_STATES.NAVIGATING);
     if (routeInstructions?.steps?.[currentStepIndex]) {
       const step = routeInstructions.steps[currentStepIndex];
@@ -597,10 +695,15 @@ export function AppProvider({ children, initialBuilding = SAMPLE_BUILDING }) {
     notify,
     clearNotification,
 
-    // Voice Guidance & Announcements Log
+    // Voice Guidance, Centralized Audio Engine & Announcements Log
     voiceStatus,
     announcementHistory,
     announceVoice,
+    audioEngineStatus,
+    activateAndTestAudio,
+    initializeAudio,
+    testAudioAnnouncement,
+    cancelSpeech,
 
     // QR Checkpoints
     checkpointStatus,
@@ -612,6 +715,11 @@ export function AppProvider({ children, initialBuilding = SAMPLE_BUILDING }) {
     setActiveCameraUser,
     navMode,
     setNavMode,
+
+    // App Updates & Version Management
+    activeUpdateData,
+    setActiveUpdateData,
+    checkForAppUpdates,
   };
 
   return <AppContext.Provider value={contextValue}>{children}</AppContext.Provider>;

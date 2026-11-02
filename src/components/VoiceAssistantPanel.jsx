@@ -12,6 +12,10 @@ import {
   Info,
   ShieldAlert,
   Star,
+  Square,
+  Languages,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import {
   parseVoiceCommand,
@@ -34,6 +38,7 @@ export function VoiceAssistantPanel() {
     buildingData,
     capabilities,
     language,
+    setLanguage,
     announceVoice,
     setDestinationLocationId,
     startNavigation,
@@ -44,6 +49,7 @@ export function VoiceAssistantPanel() {
     nextStep,
     previousStep,
     navigationState,
+    isNavigating,
     currentStepIndex,
     activeRoute,
     currentLocation,
@@ -56,6 +62,8 @@ export function VoiceAssistantPanel() {
     setActiveCameraUser,
     navMode,
     setNavMode,
+    audioEngineStatus,
+    activateAndTestAudio,
   } = useApp();
 
   // Voice Interaction & Recognition State
@@ -1042,6 +1050,92 @@ export function VoiceAssistantPanel() {
         </div>
       )}
 
+      {/* Camera Vision Mode & Live Obstacle Awareness Status */}
+      <div
+        role="region"
+        aria-label="Camera Vision Status"
+        style={{
+          padding: '0.85rem 1.15rem',
+          borderRadius: 'var(--border-radius-sm)',
+          backgroundColor: navMode === 'camera' ? 'rgba(0, 229, 255, 0.08)' : 'rgba(255, 179, 0, 0.08)',
+          border: `2px solid ${navMode === 'camera' ? 'var(--accent-accessible)' : 'var(--accent-warning)'}`,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '0.75rem',
+          flexWrap: 'wrap',
+          marginBottom: '1rem',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          {navMode === 'camera' ? (
+            <Eye size={22} color="var(--accent-accessible)" aria-hidden="true" />
+          ) : (
+            <EyeOff size={22} color="var(--accent-warning)" aria-hidden="true" />
+          )}
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <span
+                style={{
+                  width: '10px',
+                  height: '10px',
+                  borderRadius: '50%',
+                  backgroundColor: navMode === 'camera' ? 'var(--accent-accessible)' : 'var(--accent-warning)',
+                  boxShadow: `0 0 8px ${navMode === 'camera' ? 'var(--accent-accessible)' : 'var(--accent-warning)'}`,
+                }}
+                aria-hidden="true"
+              />
+              <strong style={{ fontSize: '0.98rem', color: 'var(--text-primary)' }}>
+                {navMode === 'camera'
+                  ? (language === 'hi' ? '📷 कैमरा विज़न सक्रिय (बाधा निगरानी चालू)' : 'Camera Vision: Active (Monitoring Pathway)')
+                  : (language === 'hi' ? '🎙️ वॉइस-ओनली मोड (कैमरा बाधा चेतावनी बंद)' : 'Voice-Only Mode (Camera Alerts Off)')}
+              </strong>
+            </div>
+            <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
+              {navMode === 'camera'
+                ? (language === 'hi'
+                    ? 'कैमरा रास्ते की बाधाओं को स्कैन करता है और आवश्यकता पड़ने पर चेतावनी बोलता है।'
+                    : 'Camera detects pathway obstacles and speaks hazard warnings.')
+                : (language === 'hi'
+                    ? 'बैटरी बचत हेतु कैमरा बंद है। केवल टर्न-बाय-टर्न दिशा-निर्देश बोले जाएंगे।'
+                    : 'Camera standby to conserve battery. Spoken navigation guidance only.')}
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => {
+            const nextMode = navMode === 'camera' ? 'voice' : 'camera';
+            setNavMode(nextMode);
+            if (nextMode === 'camera') {
+              setActiveCameraUser('vision');
+              announceVoice(
+                language === 'hi' ? 'कैमरा विज़न चालू किया गया।' : 'Camera vision activated.',
+                true
+              );
+            } else {
+              setActiveCameraUser(null);
+              announceVoice(
+                language === 'hi' ? 'वॉइस-ओनली मोड। कैमरा बंद किया गया।' : 'Voice-only mode. Camera turned off.',
+                true
+              );
+            }
+          }}
+          style={{ fontSize: '0.85rem', padding: '0.45rem 0.85rem', fontWeight: 700 }}
+          aria-label={
+            navMode === 'camera'
+              ? (language === 'hi' ? 'कैमरा बंद करें (वॉइस-ओनली मोड)' : 'Turn Camera Off (Switch to Voice-Only)')
+              : (language === 'hi' ? 'कैमरा विज़न चालू करें' : 'Turn Camera On (Enable Obstacle Detection)')
+          }
+        >
+          {navMode === 'camera'
+            ? (language === 'hi' ? 'कैमरा बंद करें' : 'Turn Camera Off')
+            : (language === 'hi' ? 'कैमरा चालू करें' : 'Turn Camera On')}
+        </button>
+      </div>
+
       {/* Giant Accessible Microphone Button & Status - Primary Action */}
       <div
         style={{
@@ -1110,7 +1204,45 @@ export function VoiceAssistantPanel() {
           </small>
         </div>
 
-        {/* Quick Voice Actions: Saved Destinations & Spoken Help */}
+        {/* Emergency Stop Navigation Control (Always visible & 1-tap accessible during active navigation) */}
+        {isNavigating && (
+          <div style={{ width: '100%', maxWidth: '380px', marginTop: '0.25rem' }}>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHapticFeedback(HAPTIC_PATTERNS.DANGER);
+                stopNavigation();
+                announceVoice(
+                  language === 'hi'
+                    ? 'आपातकालीन रोक: नेविगेशन रोक दिया गया है और रूट रद्द कर दिया गया है।'
+                    : 'Emergency Stop: Navigation session ended. Route cleared.',
+                  true
+                );
+              }}
+              className="btn btn-danger"
+              style={{
+                width: '100%',
+                minHeight: '50px',
+                fontSize: '1.08rem',
+                fontWeight: 800,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.65rem',
+                borderRadius: 'var(--border-radius-sm)',
+                border: '3px solid #ff4444',
+                boxShadow: '0 4px 16px rgba(255, 68, 68, 0.4)',
+                cursor: 'pointer',
+              }}
+              aria-label={language === 'hi' ? 'आपातकालीन नेविगेशन रोकें' : 'Emergency Stop Navigation. 1-tap cancel.'}
+            >
+              <Square size={20} aria-hidden="true" fill="currentColor" />
+              <span>{language === 'hi' ? '🛑 आपातकालीन रोक (Stop Navigation)' : '🛑 Emergency Stop Navigation'}</span>
+            </button>
+          </div>
+        )}
+
+        {/* Quick Voice Actions & Accessibility Preferences */}
         <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', justifyContent: 'center', marginTop: '0.25rem' }}>
           <button
             type="button"
@@ -1138,6 +1270,36 @@ export function VoiceAssistantPanel() {
           >
             <HelpCircle size={16} aria-hidden="true" />
             <span>{language === 'hi' ? 'सहायता एवं निर्देश' : 'Spoken Help'}</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => {
+              const nextLang = language === 'en' ? 'hi' : 'en';
+              setLanguage(nextLang);
+              announceVoice(
+                nextLang === 'hi' ? 'भाषा बदलकर हिंदी कर दी गई है।' : 'Language switched to English.',
+                true
+              );
+            }}
+            style={{ fontSize: '0.88rem', padding: '0.45rem 0.9rem', borderRadius: '20px', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+            aria-label={language === 'en' ? 'Switch to Hindi language' : 'Switch to English language'}
+          >
+            <Languages size={16} aria-hidden="true" />
+            <span>{language === 'en' ? 'HI (हिंदी)' : 'EN (English)'}</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={activateAndTestAudio}
+            style={{ fontSize: '0.88rem', padding: '0.45rem 0.9rem', borderRadius: '20px', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+            aria-label={`Verify voice audio output. Engine status: ${audioEngineStatus}.`}
+            title={`Audio Engine: ${audioEngineStatus}. Tap to play test utterance.`}
+          >
+            <Volume2 size={16} color="var(--accent-accessible)" aria-hidden="true" />
+            <span>{language === 'hi' ? 'ऑडियो टेस्ट' : 'Test Audio'}</span>
           </button>
         </div>
       </div>

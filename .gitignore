@@ -22,3 +22,30 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Environment Secrets
+.env
+.env.*
+!.env.example
+
+# Backend Uploads & Storage
+server/uploads/*
+!server/uploads/.gitkeep
+
+# Android build outputs
+android/app/build/
+android/.gradle/
+android/local.properties
+
+# Added by Project Command Center AI Agent
+*.key
+*.pem
+secrets.json
+node_modules/
+venv/
+.venv/
+dist/
+.next/
+__pycache__/
+*.pyc
+Thumbs.db

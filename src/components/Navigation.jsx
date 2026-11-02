@@ -1,6 +1,6 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
-import { LayoutDashboard, Map, Settings, Eye } from 'lucide-react';
+import { LayoutDashboard, Map, Settings, Eye, ShieldCheck } from 'lucide-react';
 
 export function Navigation() {
   const { activeTab, setActiveTab, announceVoice, language } = useApp();
@@ -29,6 +29,12 @@ export function Navigation() {
       label: language === 'hi' ? 'सेटिंग्स' : 'Accessibility Settings',
       fullLabel: language === 'hi' ? 'सेटिंग्स (Accessibility Settings)' : 'Accessibility Settings',
       icon: Settings,
+    },
+    {
+      id: 'admin',
+      label: language === 'hi' ? 'एडमिन' : 'Release Admin',
+      fullLabel: language === 'hi' ? 'रिलीज़ एडमिन (Release Admin Portal)' : 'Release Admin Portal',
+      icon: ShieldCheck,
     },
   ];
 
