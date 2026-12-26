@@ -6,7 +6,7 @@
  * SECURITY: All tokens remain on the server; nothing is leaked to client bundles or APK.
  */
 
-import crypto from 'crypto';
+import crypto, { randomUUID } from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -14,7 +14,7 @@ import { Dropbox } from 'dropbox';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const UPLOADS_DIR = path.join(__dirname, '..', 'uploads', 'releases');
+const UPLOADS_DIR = process.env.RELEASES_UPLOADS_DIR || path.join(__dirname, '..', 'uploads', 'releases');
 
 // Ensure local upload staging folder exists
 if (!fs.existsSync(UPLOADS_DIR)) {
@@ -47,12 +47,12 @@ export class DropboxReleaseService {
   getIntegrationStatus() {
     const configured = this.isConfigured();
     return {
-      status: configured ? 'live_configured' : 'unconfigured_mock_mode',
+      status: configured ? 'configured_not_verified' : 'unconfigured_mock_mode',
       provider: configured ? 'dropbox_cloud' : 'local_staging_storage',
       configured,
       folderPath: this.folderPath,
       message: configured
-        ? 'Dropbox API credentials verified. Production cloud release hosting active.'
+        ? 'Dropbox credentials are configured, but live authorization/upload status has not been verified.'
         : 'Dropbox API credentials are not set in .env. Operating in Safe Local Storage Mock Mode for development.',
       requiredEnvVars: ['DROPBOX_APP_KEY', 'DROPBOX_APP_SECRET', 'DROPBOX_REFRESH_TOKEN'],
     };
@@ -77,6 +77,7 @@ export class DropboxReleaseService {
    * @returns {Promise<Object>} Upload metadata including direct download link
    */
   async uploadReleaseApk({ fileBuffer, fileName, baseUrl = 'http://localhost:3001' }) {
+    const storedFileName = `${path.basename(fileName, path.extname(fileName)).replace(/[^a-zA-Z0-9._-]/g, '_')}-${randomUUID()}.apk`;
     const sha256 = this.calculateSha256(fileBuffer);
     const fileSize = fileBuffer.length;
 
@@ -90,7 +91,7 @@ export class DropboxReleaseService {
           accessToken: this.accessToken || undefined,
         });
 
-        const targetPath = `${this.folderPath}/${fileName}`;
+        const targetPath = `${this.folderPath.replace(/\/+$/, '')}/${storedFileName}`;
 
         // Upload APK binary to Dropbox
         const uploadRes = await dbx.filesUpload({
@@ -98,6 +99,10 @@ export class DropboxReleaseService {
           contents: fileBuffer,
           mode: 'overwrite',
         });
+        const remoteMetadata = await dbx.filesGetMetadata({ path: uploadRes.result.path_display });
+        if (remoteMetadata.result.size !== fileSize) {
+          throw new Error('Dropbox reported a file size that differs from the uploaded APK.');
+        }
 
         // Generate direct public download URL
         let downloadUrl = '';
@@ -105,7 +110,9 @@ export class DropboxReleaseService {
           const linkRes = await dbx.sharingCreateSharedLinkWithSettings({
             path: uploadRes.result.path_display,
           });
-          downloadUrl = linkRes.result.url.replace('?dl=0', '?dl=1');
+          const directUrl = new URL(linkRes.result.url);
+          directUrl.searchParams.set('dl', '1');
+          downloadUrl = directUrl.toString();
         } catch (linkErr) {
           // If link already exists, retrieve existing shared links
           if (linkErr.error?.error?.['.tag'] === 'shared_link_already_exists') {
@@ -114,7 +121,9 @@ export class DropboxReleaseService {
               direct_only: true,
             });
             if (listLinks.result.links.length > 0) {
-              downloadUrl = listLinks.result.links[0].url.replace('?dl=0', '?dl=1');
+              const directUrl = new URL(listLinks.result.links[0].url);
+              directUrl.searchParams.set('dl', '1');
+              downloadUrl = directUrl.toString();
             }
           } else {
             throw linkErr;
@@ -126,6 +135,7 @@ export class DropboxReleaseService {
           storageProvider: 'dropbox_cloud',
           remotePath: uploadRes.result.path_display,
           downloadUrl,
+          fileName: storedFileName,
           sha256,
           fileSize,
           isMock: false,
@@ -137,16 +147,17 @@ export class DropboxReleaseService {
     }
 
     // 2. Safe Local Staging Mock Mode (when Dropbox credentials are not yet set)
-    const localFilePath = path.join(UPLOADS_DIR, fileName);
+    const localFilePath = path.join(UPLOADS_DIR, storedFileName);
     fs.writeFileSync(localFilePath, fileBuffer);
 
-    const localDownloadUrl = `${baseUrl}/api/releases/download/${encodeURIComponent(fileName)}`;
+    const localDownloadUrl = `${baseUrl}/api/releases/download/${encodeURIComponent(storedFileName)}`;
 
     return {
       success: true,
       storageProvider: 'local_staging_storage',
       remotePath: localFilePath,
       downloadUrl: localDownloadUrl,
+      fileName: storedFileName,
       sha256,
       fileSize,
       isMock: true,

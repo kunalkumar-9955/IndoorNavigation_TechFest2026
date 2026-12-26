@@ -7,19 +7,29 @@
 import crypto from 'crypto';
 import { db } from '../services/db.js';
 
-const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'admin';
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'TechFest2026!Admin';
-const SESSION_SECRET = process.env.ADMIN_SESSION_SECRET || 'dev_session_secret_techfest_2026';
+function getAdminUsername() {
+  return process.env.ADMIN_USERNAME || '';
+}
+
+function getAdminPassword() {
+  return process.env.ADMIN_PASSWORD || '';
+}
+
+function getSessionSecret() {
+  return process.env.ADMIN_SESSION_SECRET || '';
+}
 
 /**
  * Creates a cryptographically signed session token for authenticated admins.
  */
 export function createAdminToken(username) {
+  const sessionSecret = getSessionSecret();
+  if (!sessionSecret) throw new Error('ADMIN_SESSION_SECRET is not configured.');
   const expiresAt = Date.now() + 12 * 60 * 60 * 1000; // 12 hours
   const payload = JSON.stringify({ username, role: 'admin', exp: expiresAt });
   const payloadB64 = Buffer.from(payload).toString('base64url');
   const signature = crypto
-    .createHmac('sha256', SESSION_SECRET)
+    .createHmac('sha256', sessionSecret)
     .update(payloadB64)
     .digest('base64url');
 
@@ -35,8 +45,10 @@ export function verifyAdminToken(token) {
   if (parts.length !== 2) return null;
 
   const [payloadB64, signature] = parts;
+  const sessionSecret = getSessionSecret();
+  if (!sessionSecret) return null;
   const expectedSignature = crypto
-    .createHmac('sha256', SESSION_SECRET)
+    .createHmac('sha256', sessionSecret)
     .update(payloadB64)
     .digest('base64url');
 
@@ -62,10 +74,13 @@ export function verifyAdminToken(token) {
  * Validates username and password credentials against configured admin secrets.
  */
 export function validateAdminLogin(username, password) {
-  if (!username || !password) return false;
+  const adminUsername = getAdminUsername();
+  const adminPassword = getAdminPassword();
+  const sessionSecret = getSessionSecret();
+  if (!username || !password || !adminUsername || !adminPassword || !sessionSecret) return false;
 
-  const userMatch = username === ADMIN_USERNAME;
-  const passMatch = password === ADMIN_PASSWORD;
+  const userMatch = username === adminUsername;
+  const passMatch = password === adminPassword;
 
   return userMatch && passMatch;
 }

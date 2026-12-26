@@ -9,7 +9,7 @@ import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DATA_DIR = path.join(__dirname, '..', 'data');
+const DATA_DIR = process.env.RELEASES_DATA_DIR || path.join(__dirname, '..', 'data');
 const RELEASES_FILE = path.join(DATA_DIR, 'releases.json');
 const AUDIT_FILE = path.join(DATA_DIR, 'audit_log.json');
 
@@ -19,29 +19,18 @@ if (!fs.existsSync(DATA_DIR)) {
 }
 
 function readJsonFile(filePath, defaultData = []) {
-  try {
-    if (!fs.existsSync(filePath)) {
-      fs.writeFileSync(filePath, JSON.stringify(defaultData, null, 2), 'utf-8');
-      return defaultData;
-    }
-    const raw = fs.readFileSync(filePath, 'utf-8');
-    return JSON.parse(raw);
-  } catch (err) {
-    console.error(`Error reading ${filePath}:`, err);
+  if (!fs.existsSync(filePath)) {
+    fs.writeFileSync(filePath, JSON.stringify(defaultData, null, 2), 'utf-8');
     return defaultData;
   }
+  const raw = fs.readFileSync(filePath, 'utf-8');
+  return JSON.parse(raw);
 }
 
 function writeJsonFile(filePath, data) {
-  try {
-    const tempPath = `${filePath}.tmp`;
-    fs.writeFileSync(tempPath, JSON.stringify(data, null, 2), 'utf-8');
-    fs.renameSync(tempPath, filePath);
-    return true;
-  } catch (err) {
-    console.error(`Error writing ${filePath}:`, err);
-    return false;
-  }
+  const tempPath = `${filePath}.tmp`;
+  fs.writeFileSync(tempPath, JSON.stringify(data, null, 2), 'utf-8');
+  fs.renameSync(tempPath, filePath);
 }
 
 export const db = {

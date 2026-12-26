@@ -7,18 +7,37 @@
  * 4. User-authorized Android installation flow & PWA update messaging
  */
 
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
+
+const UpdateInstaller = registerPlugin('UpdateInstaller');
 
 export const CURRENT_CLIENT_VERSION = {
-  versionName: '1.0.0',
-  versionCode: 1,
+  versionName: '1.0.1',
+  versionCode: 4,
   applicationId: 'com.kunal.microsofttechfest2026',
   channel: 'stable',
 };
 
 const POSTPONE_KEY_PREFIX = 'postponed_update_v';
 const SERVER_URL_KEY = 'api_server_url';
-export const DEFAULT_LAN_SERVER = 'http://10.11.107.192:3001';
+
+export async function getInstalledAppVersion() {
+  if (!Capacitor.isNativePlatform()) return CURRENT_CLIENT_VERSION;
+  const nativeInfo = await UpdateInstaller.getAppInfo();
+  if (
+    !nativeInfo.applicationId ||
+    !Number.isInteger(Number(nativeInfo.versionCode)) ||
+    Number(nativeInfo.versionCode) < 1
+  ) {
+    throw new Error('The installed Android version metadata is invalid.');
+  }
+  return {
+    ...CURRENT_CLIENT_VERSION,
+    versionName: nativeInfo.versionName,
+    versionCode: Number(nativeInfo.versionCode),
+    applicationId: nativeInfo.applicationId,
+  };
+}
 
 /**
  * Resolves the active backend API base URL.
@@ -26,8 +45,7 @@ export const DEFAULT_LAN_SERVER = 'http://10.11.107.192:3001';
  * 1. User/runtime configured URL in localStorage ('api_server_url')
  * 2. window.__API_BASE__
  * 3. import.meta.env.VITE_API_BASE_URL
- * 4. Android native runtime -> Defaults to Developer LAN IP (10.11.107.192:3001)
- * 5. Web browser runtime -> Defaults to http://localhost:3001
+ * 4. Development runtime -> Local backend; production requires an explicit API URL.
  */
 export function getApiBaseUrl() {
   if (typeof localStorage !== 'undefined') {
@@ -42,10 +60,10 @@ export function getApiBaseUrl() {
   if (import.meta.env?.VITE_API_BASE_URL) {
     return import.meta.env.VITE_API_BASE_URL.replace(/\/+$/, '');
   }
-  if (typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform()) {
-    return DEFAULT_LAN_SERVER;
+  if (import.meta.env.DEV) {
+    return Capacitor.isNativePlatform() ? 'http://10.0.2.2:3001' : 'http://localhost:3001';
   }
-  return 'http://localhost:3001';
+  return '';
 }
 
 export function setApiBaseUrl(url) {
@@ -124,29 +142,34 @@ export class UpdateService {
     this.isChecking = true;
     this.lastCheckTime = now;
 
-    const primaryBase = getApiBaseUrl();
-    const candidateBases = [primaryBase];
+    let installedVersion;
+    try {
+      installedVersion = await getInstalledAppVersion();
+    } catch (err) {
+      this.isChecking = false;
+      return {
+        updateAvailable: false,
+        error: err.message || 'Unable to read the installed Android app version.',
+        currentVersion: CURRENT_CLIENT_VERSION,
+      };
+    }
 
-    // On native Android or if primary is not localhost, prepare fallbacks
-    if (typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform()) {
-      const fallbacks = [DEFAULT_LAN_SERVER, 'http://10.0.2.2:3001', 'http://localhost:3001'];
-      for (const fb of fallbacks) {
-        if (!candidateBases.includes(fb)) {
-          candidateBases.push(fb);
-        }
-      }
-    } else {
-      // In browser or mock, if primary fails and is not localhost, fall back to localhost
-      if (primaryBase !== 'http://localhost:3001') {
-        candidateBases.push('http://localhost:3001');
-      }
+    const primaryBase = getApiBaseUrl();
+    if (!primaryBase) {
+      this.isChecking = false;
+      return {
+        updateAvailable: false,
+        error: 'Production release API URL is not configured.',
+        currentVersion: installedVersion,
+      };
     }
 
     let lastError = null;
 
-    for (const base of candidateBases) {
+    try {
+      const base = primaryBase;
       try {
-        const url = `${base}/api/releases/check?versionCode=${CURRENT_CLIENT_VERSION.versionCode}&channel=${CURRENT_CLIENT_VERSION.channel}`;
+        const url = `${base}/api/releases/check?versionCode=${installedVersion.versionCode}&applicationId=${encodeURIComponent(installedVersion.applicationId)}&channel=${installedVersion.channel}`;
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 4000);
 
@@ -162,16 +185,19 @@ export class UpdateService {
 
         const data = await res.json();
 
-        // Remember working server base URL if it differed
-        if (typeof localStorage !== 'undefined' && base !== primaryBase && base !== 'http://localhost:3001') {
-          localStorage.setItem(SERVER_URL_KEY, base);
-        }
-
         if (!data.updateAvailable || !data.release) {
           return {
             updateAvailable: false,
-            currentVersion: CURRENT_CLIENT_VERSION,
+            currentVersion: installedVersion,
           };
+        }
+        if (
+          data.release.applicationId !== installedVersion.applicationId ||
+          Number(data.release.versionCode) <= installedVersion.versionCode ||
+          !/^[a-f0-9]{64}$/i.test(data.release.sha256 || '') ||
+          !data.release.downloadUrl
+        ) {
+          throw new Error('The published release metadata is incomplete or incompatible with this installation.');
         }
 
         const isPostponed = !data.isMandatory && this.isPostponed(data.release.versionCode);
@@ -180,7 +206,7 @@ export class UpdateService {
           isMandatory: Boolean(data.isMandatory),
           isPostponed,
           release: data.release,
-          currentVersion: CURRENT_CLIENT_VERSION,
+          currentVersion: installedVersion,
         };
 
         if (typeof window !== 'undefined') {
@@ -191,13 +217,15 @@ export class UpdateService {
       } catch (err) {
         lastError = err;
       }
+    } finally {
+      this.isChecking = false;
     }
 
     console.warn('Update check warning:', lastError?.message || 'Network error');
     return {
       updateAvailable: false,
       error: lastError?.message || 'Unable to check for updates.',
-      currentVersion: CURRENT_CLIENT_VERSION,
+      currentVersion: installedVersion,
     };
   }
 
@@ -220,7 +248,9 @@ export class UpdateService {
    */
   async downloadAndVerifyApk(downloadUrl, expectedSha256, onProgress) {
     if (!downloadUrl) throw new Error('Download URL is required.');
-    if (!expectedSha256) throw new Error('Expected SHA-256 checksum is required.');
+    if (!/^[a-f0-9]{64}$/i.test(expectedSha256 || '')) {
+      throw new Error('A valid 64-character SHA-256 checksum is required.');
+    }
 
     const res = await fetch(downloadUrl);
     if (!res.ok) {
@@ -282,15 +312,30 @@ export class UpdateService {
   /**
    * Prompts the user to install the verified update package.
    */
-  promptInstallation(downloadUrl, verifiedBlob = null, fileName = 'indoor-navigation-update.apk') {
+  async promptInstallation(downloadUrl, verifiedBlob = null, fileName = 'indoor-navigation-update.apk') {
     const isNative = typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform();
 
-    if (isNative) {
-      // In Android WebView, triggering download or direct link opens Android's Package Installer
-      window.open(downloadUrl, '_system');
+    if (isNative && !verifiedBlob) {
+      throw new Error('Download and verify the APK before opening the Android installer.');
+    }
+    if (isNative && verifiedBlob) {
+      const bytes = new Uint8Array(await verifiedBlob.arrayBuffer());
+      let binary = '';
+      const chunkSize = 0x8000;
+      for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+      }
+      const base64 = btoa(binary);
+      const nativeResult = await UpdateInstaller.installApk({
+        base64,
+        fileName,
+      });
+      if (nativeResult?.action === 'permission_required') {
+        return nativeResult;
+      }
       return {
-        action: 'android_intent_triggered',
-        message: 'Opening Android Package Installer. Please confirm installation.',
+        action: 'android_package_installer_opened',
+        message: nativeResult?.message || 'Opening Android Package Installer. Please confirm installation.',
       };
     }
 

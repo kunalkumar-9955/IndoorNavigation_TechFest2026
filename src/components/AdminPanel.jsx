@@ -33,7 +33,7 @@ export function AdminPanel() {
   } = useApp();
   const [isAuthenticated, setIsAuthenticated] = useState(adminService.isAuthenticated());
   const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('TechFest2026!Admin');
+  const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -67,7 +67,16 @@ export function AdminPanel() {
       ]);
 
       if (statusRes) setStatusData(statusRes);
-      if (releasesRes?.releases) setReleases(releasesRes.releases);
+      if (releasesRes?.releases) {
+        setReleases(releasesRes.releases);
+        const highestVersionCode = releasesRes.releases.reduce(
+          (highest, release) => String(release.id).startsWith('test_')
+            ? highest
+            : Math.max(highest, Number(release.versionCode) || 0),
+          0
+        );
+        setVersionCode((current) => Math.max(Number(current), highestVersionCode + 1));
+      }
       if (auditRes?.logs) setAuditLogs(auditRes.logs);
     } catch (err) {
       console.warn('Dashboard data fetch error:', err);
@@ -156,10 +165,16 @@ export function AdminPanel() {
     if (!reason) return;
 
     try {
-      await adminService.rollbackRelease(id, reason);
+      const result = await adminService.rollbackRelease(id, reason);
+      setVersionName(result.suggestedVersionName);
+      setVersionCode(result.nextVersionCode);
+      setReleaseChannel(result.rollbackSource.releaseChannel);
+      setChangelog(`Rollback build from ${result.rollbackSource.versionName}.\n${reason}`);
+      setFormFeedback({ type: 'success', message: result.message });
+      setActiveTab('upload');
       await loadDashboardData();
     } catch (err) {
-      alert(`Rollback failed: ${err.message}`);
+      setFormFeedback({ type: 'error', message: err.message || 'Rollback request failed.' });
     }
   };
 
@@ -234,11 +249,6 @@ export function AdminPanel() {
             </button>
           </form>
 
-          <div style={{ marginTop: '1.5rem', padding: '0.75rem', background: 'var(--bg-secondary)', borderRadius: '6px', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-            <strong>Default Credentials for Review:</strong><br />
-            Username: <code>admin</code><br />
-            Password: <code>TechFest2026!Admin</code>
-          </div>
         </div>
       </div>
     );

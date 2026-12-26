@@ -74,6 +74,31 @@ describe('Milestone G — Android & PWA Update Checker', () => {
   });
 
   describe('2. Postponement and Version Comparison Logic', () => {
+    it('releases the checking lock after successful checks so future checks still run', async () => {
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          updateAvailable: true,
+          isMandatory: false,
+          release: {
+            applicationId: 'com.kunal.microsofttechfest2026',
+            versionName: '1.0.2',
+            versionCode: 5,
+            sha256: 'a'.repeat(64),
+            downloadUrl: 'http://localhost:3001/api/releases/download/update.apk',
+          },
+        }),
+      });
+
+      const firstCheck = await updateService.checkForUpdates(true);
+      const secondCheck = await updateService.checkForUpdates(true);
+
+      expect(firstCheck.updateAvailable).toBe(true);
+      expect(secondCheck.updateAvailable).toBe(true);
+      expect(global.fetch).toHaveBeenCalledTimes(2);
+      expect(updateService.isChecking).toBe(false);
+    });
+
     it('postpones optional update for 12 hours', () => {
       expect(updateService.isPostponed(5)).toBe(false);
       updateService.postpone(5);

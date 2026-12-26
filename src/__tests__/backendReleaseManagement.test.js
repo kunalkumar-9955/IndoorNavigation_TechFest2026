@@ -3,13 +3,21 @@ import { validateReleaseMetadata } from '../../server/schemas/releaseMetadata.js
 import { db } from '../../server/services/db.js';
 import { dropboxService } from '../../server/services/dropboxService.js';
 import { createAdminToken, verifyAdminToken, validateAdminLogin } from '../../server/middleware/auth.js';
+import { parseApkBadging } from '../../server/services/apkMetadata.js';
 
 describe('Backend Release Management & Dropbox Service (Milestones E & F)', () => {
   beforeEach(() => {
-    // Clean test state if needed
+    process.env.ADMIN_USERNAME = 'admin';
+    process.env.ADMIN_PASSWORD = 'TechFest2026!Admin';
+    process.env.ADMIN_SESSION_SECRET = 'test_admin_session_secret';
   });
 
   describe('1. Release Metadata Validation Schema', () => {
+    it('parses the actual package identity and version from Android badging output', () => {
+      expect(parseApkBadging("package: name='com.example.app' versionCode='42' versionName='2.3.1'\nsdkVersion:'23'"))
+        .toEqual({ applicationId: 'com.example.app', versionCode: 42, versionName: '2.3.1' });
+      expect(() => parseApkBadging('not an Android APK')).toThrow(/does not contain readable/);
+    });
     it('validates a complete, compliant release payload', () => {
       const valid = {
         applicationId: 'com.kunal.microsofttechfest2026',
@@ -172,7 +180,7 @@ describe('Backend Release Management & Dropbox Service (Milestones E & F)', () =
 
       expect(upload.success).toBe(true);
       expect(upload.sha256).toBeDefined();
-      expect(upload.downloadUrl).toContain('/api/releases/download/test-release-mock.apk');
+      expect(upload.downloadUrl).toMatch(/\/api\/releases\/download\/test-release-mock-[a-f0-9-]+\.apk$/);
       expect(upload.fileSize).toBe(dummyBuffer.length);
     });
   });

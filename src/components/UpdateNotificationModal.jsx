@@ -18,6 +18,7 @@ export function UpdateNotificationModal({ updateData, onClose }) {
   const [downloadProgress, setDownloadProgress] = useState(0);
   const [verifiedResult, setVerifiedResult] = useState(null);
   const [errorMessage, setErrorMessage] = useState(null);
+  const [installNotice, setInstallNotice] = useState(null);
 
   const release = updateData?.release;
   const isMandatory = updateData?.isMandatory;
@@ -84,13 +85,28 @@ export function UpdateNotificationModal({ updateData, onClose }) {
     }
   };
 
-  const handleTriggerInstall = () => {
+  const handleTriggerInstall = async () => {
     HapticService.heavyImpact();
-    updateService.promptInstallation(
-      release.downloadUrl,
-      verifiedResult?.blob,
-      release.apkFileName || `indoor-navigation-v${release.versionName}.apk`
-    );
+    try {
+      const result = await updateService.promptInstallation(
+        release.downloadUrl,
+        verifiedResult?.blob,
+        release.apkFileName || `indoor-navigation-v${release.versionName}.apk`
+      );
+      if (result?.action === 'permission_required') {
+        setInstallNotice(result.message);
+        announceVoice(result.message, 'safety');
+      } else if (result?.action === 'android_package_installer_opened') {
+        setInstallNotice(result.message);
+        announceVoice(isHindi
+          ? 'Android इंस्टॉलेशन पुष्टि स्क्रीन खुल गई है। इंस्टॉलेशन की पुष्टि करें।'
+          : 'Android installation confirmation is open. Confirm the installation.', 'safety');
+      }
+    } catch (err) {
+      setErrorMessage(err.message || 'Unable to start Android installation.');
+      setStage('error');
+      announceVoice(isHindi ? 'इंस्टॉलेशन शुरू नहीं हो सका।' : 'Could not start the installation.', 'safety');
+    }
   };
 
   const handlePostpone = () => {
@@ -247,6 +263,7 @@ export function UpdateNotificationModal({ updateData, onClose }) {
               <div style={{ fontSize: '0.75rem', color: 'var(--text-primary)', marginTop: '0.2rem', wordBreak: 'break-all' }}>
                 <code>{verifiedResult?.sha256}</code>
               </div>
+              {installNotice && <div role="status">{installNotice}</div>}
             </div>
           </div>
         )}

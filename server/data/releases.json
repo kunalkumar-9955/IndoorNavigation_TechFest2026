@@ -36,9 +36,9 @@
     "fileSize": 5289751,
     "storageProvider": "local_staging_storage",
     "isMockStorage": true,
-    "status": "published",
+    "status": "archived",
     "createdAt": "2026-10-23T12:07:51.624Z",
-    "updatedAt": "2026-10-23T12:07:51.624Z",
+    "updatedAt": "2026-12-09T16:10:39.021Z",
     "publishedAt": "2026-10-23T12:07:51.624Z",
     "createdBy": "admin"
   },

@@ -1,7 +1,7 @@
 # AI Indoor Navigation for the Visually Impaired
 ### Microsoft TechFest 2026 · Official System Documentation & Architectural Specification
 
-[![Android APK](https://img.shields.io/badge/Android%20APK-v1.0.0-success?logo=android&logoColor=white)](android/app/build/outputs/apk/debug/app-debug.apk)
+[![Android APK](https://img.shields.io/badge/Android%20APK-v1.0.1-success?logo=android&logoColor=white)](android/app/build/outputs/apk/debug/app-debug.apk)
 [![Tests Passing](https://img.shields.io/badge/Vitest-188%20passed%20%28100%25%29-brightgreen?logo=vitest&logoColor=white)](src/__tests__)
 [![Accessibility](https://img.shields.io/badge/Accessibility-WCAG%202.2%20AAA%20%26%20TalkBack-blue)](src)
 [![Edge AI](https://img.shields.io/badge/Inference-Local%20TensorFlow.js%20COCO--SSD-orange?logo=tensorflow)](src/utils/objectDetection.js)
@@ -60,7 +60,7 @@ Unlike traditional outdoor GPS applications (which suffer from severe multipath 
 | **Barcode / Positioning** | `html5-qrcode` (Live Camera Scanner), `qrcode` (Generator) |
 | **Speech & Haptics** | Web Speech API, Capacitor Speech Recognition, Text-to-Speech, Capacitor Haptics |
 | **Routing & Pathfinding**| Dijkstra's Uniform Cost Search, A* Euclidean Heuristic Search |
-| **Testing & Quality** | Vitest 5 (188 tests, 100% pass rate), Oxlint (0 errors) |
+| **Testing & Quality** | Vitest 5 (190 tests), Oxlint |
 | **Release Management** | Express 5, Dropbox API SDK, SHA-256 Checksum Validator |
 
 ---
@@ -70,25 +70,39 @@ Unlike traditional outdoor GPS applications (which suffer from severe multipath 
 ### 4.1 Automated Test Suite Summary
 ```text
 Test Files  20 passed (20)
-     Tests  188 passed (188)
-  Duration  4.78s
+     Tests  190 passed (190)
 ```
 - **Coverage Areas:** Optical distance math, multi-language speech routing, navigation lifecycle state machine, wheelchair route accessibility, QR checkpoint parsing/validation, off-route detection, Capacitor Android native integration, backend release integrity, and 100-node graph performance benchmarks.
 
 ### 4.2 Linter Verification
 ```text
-oxlint: 0 errors across 74 files
+Oxlint completes with existing React hook and Fast Refresh warnings.
 ```
 
 ### 4.3 Android Debug APK Artifact
 - **File Location:** [`android/app/build/outputs/apk/debug/app-debug.apk`](android/app/build/outputs/apk/debug/app-debug.apk)
-- **Size:** `5,289,751 bytes` (~5.04 MB)
-- **SHA-256 Hash:** `469976ED7438F970C876834192D2FABE545CF2F9D244AAD6EFA22886566FDF08`
-- **Build Status:** Verified clean Gradle build (`assembleDebug` in 13s).
+- **Version:** `1.0.1` (version code `4`)
+- **Size and SHA-256:** Recalculate from the delivered APK after each build; never reuse an old build's values.
 
 ---
 
 ## 5. Quick Start & Developer Guide
+
+### 5.1 Release and Update Setup
+
+1. Copy `.env.example` to `.env`.
+2. Set `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `ADMIN_SESSION_SECRET` to deployment-specific values.
+3. Set `APPLICATION_ID=com.kunal.microsofttechfest2026` unless the Android application ID is intentionally changed.
+4. Start the local backend with `npm run server`; start the UI with `npm run dev`.
+5. Configure Dropbox only on the server with `DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, and `DROPBOX_REFRESH_TOKEN`.
+6. APK uploads are inspected using Android `aapt`; configure `ANDROID_SDK_ROOT` (or `ANDROID_AAPT_PATH`) for the backend process.
+7. For production, deploy the backend over HTTPS and set `VITE_API_BASE_URL` to that public HTTPS origin. Without it, production online update checks are unavailable.
+8. The current fresh debug APK is version `1.0.1` (code `4`); build subsequent APKs with a higher code, for example `.\android\gradlew.bat -p android -PVERSION_CODE=5 -PVERSION_NAME=1.0.2 assembleDebug`.
+9. Publish an APK only after verifying `applicationId`, version name/code, signing certificate, SHA-256 checksum, and package availability. The Admin API verifies APK manifest identity and version before upload.
+10. For rollback, select the previous source version in Admin, rebuild it with the suggested higher version code, and upload that APK; Android will not install a lower version code over a newer one.
+11. Keep the original release keystore. No original signing key was found in the restored workspace. A release APK signed with a different certificate cannot replace an app installed by the old certificate.
+
+Never place Dropbox credentials, administrator passwords, keystore passwords, or keystore files in `VITE_*` variables, source control, or frontend code.
 
 ### 5.1 Prerequisites
 - **Node.js:** v20.x or later

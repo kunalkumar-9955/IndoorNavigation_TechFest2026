@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Settings, Moon, Sun, Contrast, Type, RotateCcw, Languages, Server, RefreshCw } from 'lucide-react';
-import { getApiBaseUrl, setApiBaseUrl, testServerConnection } from '../services/updateService';
+import { getApiBaseUrl, getInstalledAppVersion, setApiBaseUrl, testServerConnection } from '../services/updateService';
 
 export function AccessibilitySettings() {
   const {
@@ -28,6 +28,21 @@ export function AccessibilitySettings() {
   const [serverUrl, setServerUrl] = useState(() => getApiBaseUrl());
   const [connectionStatus, setConnectionStatus] = useState(null);
   const [connectionFeedback, setConnectionFeedback] = useState(null);
+  const [installedVersion, setInstalledVersion] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    getInstalledAppVersion()
+      .then((version) => {
+        if (active) setInstalledVersion(version);
+      })
+      .catch(() => {
+        if (active) setInstalledVersion(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleLanguageChange = (newLang) => {
     setLanguage(newLang);
@@ -270,7 +285,11 @@ export function AccessibilitySettings() {
                 {language === 'hi' ? 'सिस्टम वर्ज़न व अपडेट्स' : 'Application Version & Updates'}
               </div>
               <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                {language === 'hi' ? 'स्थापित वर्ज़न: v1.0.0 (बिल्ड 1)' : 'Installed Version: v1.0.0 (Build 1)'}
+                {installedVersion
+                  ? language === 'hi'
+                    ? `स्थापित वर्ज़न: v${installedVersion.versionName} (बिल्ड ${installedVersion.versionCode})`
+                    : `Installed Version: v${installedVersion.versionName} (Build ${installedVersion.versionCode})`
+                  : language === 'hi' ? 'स्थापित वर्ज़न पढ़ा नहीं जा सका' : 'Installed version unavailable'}
               </span>
             </div>
 
@@ -288,6 +307,10 @@ export function AccessibilitySettings() {
                       : `New version ${res.release.versionName} is available!`;
                     announceVoice(msg, 'safety');
                     notify(msg, 'success');
+                  } else if (res?.error) {
+                    const errMsg = language === 'hi' ? 'अपडेट सर्वर से संपर्क नहीं हो सका।' : res.error;
+                    announceVoice(errMsg, 'safety');
+                    notify(errMsg, 'error');
                   } else {
                     const msg = language === 'hi'
                       ? 'आपका ऐप नवीनतम वर्ज़न पर है।'

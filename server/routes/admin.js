@@ -7,10 +7,22 @@ import express from 'express';
 import multer from 'multer';
 import { db } from '../services/db.js';
 import { dropboxService } from '../services/dropboxService.js';
+import { inspectApk } from '../services/apkMetadata.js';
 import { validateReleaseMetadata } from '../schemas/releaseMetadata.js';
 import { validateAdminLogin, createAdminToken, requireAdmin } from '../middleware/auth.js';
 
 const router = express.Router();
+
+function getManagedReleases() {
+  return db.getAllReleases().filter((release) => !String(release.id).startsWith('test_'));
+}
+
+function getHighestVersionCode(releases = getManagedReleases()) {
+  return releases.reduce(
+    (highest, release) => Math.max(highest, Number(release.versionCode) || 0),
+    0
+  );
+}
 
 // Configure Multer for in-memory upload handling to stream directly to Dropbox / hash calculation
 const upload = multer({
@@ -19,7 +31,7 @@ const upload = multer({
     fileSize: 100 * 1024 * 1024, // 100MB max APK size
   },
   fileFilter: (req, file, cb) => {
-    if (file.originalname.endsWith('.apk') || file.mimetype === 'application/vnd.android.package-archive') {
+    if (/\.apk$/i.test(file.originalname) || file.mimetype === 'application/vnd.android.package-archive') {
       cb(null, true);
     } else {
       cb(new Error('Invalid file type. Only Android APK (.apk) packages are permitted.'));
@@ -66,7 +78,7 @@ router.post('/login', (req, res) => {
 // 2. Integration Diagnostic Status
 router.get('/status', requireAdmin, (req, res) => {
   const dropboxStatus = dropboxService.getIntegrationStatus();
-  const allReleases = db.getAllReleases();
+  const allReleases = getManagedReleases();
   const auditLogs = db.getAllAuditLogs();
 
   res.json({
@@ -82,7 +94,7 @@ router.get('/status', requireAdmin, (req, res) => {
 
 // 3. Get All Releases
 router.get('/releases', requireAdmin, (req, res) => {
-  const releases = db.getAllReleases();
+  const releases = getManagedReleases();
   res.json({
     releases,
   });
@@ -94,7 +106,6 @@ router.post('/releases/upload', requireAdmin, upload.single('apk'), async (req, 
     if (!req.file) {
       return res.status(400).json({ error: 'Missing File', message: 'An .apk file must be provided.' });
     }
-
     const {
       applicationId = 'com.kunal.microsofttechfest2026',
       versionName,
@@ -123,14 +134,37 @@ router.post('/releases/upload', requireAdmin, upload.single('apk'), async (req, 
       });
     }
 
-    // Check for duplicate version code on same channel
-    const existing = db.getAllReleases().find(
-      (r) => r.versionCode === Number(versionCode) && r.releaseChannel === releaseChannel
-    );
-    if (existing) {
+    const highestKnownCode = getHighestVersionCode();
+    if (Number(versionCode) <= highestKnownCode) {
       return res.status(409).json({
-        error: 'Duplicate Version Code',
-        message: `Version code ${versionCode} already exists for channel '${releaseChannel}'. Please increment versionCode.`,
+        error: 'Invalid Version Code',
+        message: `Version code ${versionCode} must be higher than the highest known Android version code ${highestKnownCode}, including releases on other channels and rolled-back releases.`,
+      });
+    }
+    const expectedApplicationId = process.env.APPLICATION_ID || 'com.kunal.microsofttechfest2026';
+    if (applicationId !== expectedApplicationId) {
+      return res.status(400).json({
+        error: 'Application ID Mismatch',
+        message: `The APK metadata applicationId must match this build: ${expectedApplicationId}.`,
+      });
+    }
+    let apkMetadata;
+    try {
+      apkMetadata = inspectApk(req.file.buffer);
+    } catch (error) {
+      return res.status(422).json({
+        error: 'APK Inspection Failed',
+        message: error.message,
+      });
+    }
+    if (
+      apkMetadata.applicationId !== applicationId ||
+      apkMetadata.versionName !== versionName ||
+      apkMetadata.versionCode !== Number(versionCode)
+    ) {
+      return res.status(422).json({
+        error: 'APK Metadata Mismatch',
+        message: `Uploaded APK is ${apkMetadata.applicationId} ${apkMetadata.versionName} (code ${apkMetadata.versionCode}), but release metadata declares ${applicationId} ${versionName} (code ${versionCode}).`,
       });
     }
 
@@ -138,6 +172,13 @@ router.post('/releases/upload', requireAdmin, upload.single('apk'), async (req, 
     const protocol = req.protocol;
     const host = req.get('host');
     const baseUrl = `${protocol}://${host}`;
+
+    if (process.env.NODE_ENV === 'production' && !dropboxService.isConfigured()) {
+      return res.status(503).json({
+        error: 'Cloud Upload Unavailable',
+        message: 'Production release uploads require Dropbox credentials. Local staging is not permitted in production.',
+      });
+    }
 
     // Upload to Dropbox or local mock staging
     const uploadResult = await dropboxService.uploadReleaseApk({
@@ -166,7 +207,7 @@ router.post('/releases/upload', requireAdmin, upload.single('apk'), async (req, 
       minSupportedVersionCode: Number(minSupportedVersionCode),
       isMandatory: String(isMandatory) === 'true',
       changelog: typeof changelog === 'string' ? changelog.split('\n').filter(Boolean) : changelog,
-      apkFileName: req.file.originalname,
+      apkFileName: uploadResult.fileName,
       downloadUrl: uploadResult.downloadUrl,
       sha256: uploadResult.sha256,
       fileSize: uploadResult.fileSize,
@@ -218,6 +259,31 @@ router.post('/releases/:id/publish', requireAdmin, (req, res) => {
   if (!target) {
     return res.status(404).json({ error: 'Not Found', message: 'Release not found.' });
   }
+  if (target.status !== 'draft') {
+    return res.status(409).json({
+      error: 'Release Is Not a Draft',
+      message: 'Only a newly uploaded draft can be published. To roll back, build a new APK from the previous source with a higher version code.',
+    });
+  }
+  const highestKnownCode = getHighestVersionCode();
+  if (Number(target.versionCode) < highestKnownCode) {
+    return res.status(409).json({
+      error: 'Release Version Is Stale',
+      message: `Version code ${target.versionCode} is lower than the highest known code ${highestKnownCode}; build a new rollback APK with a higher version code.`,
+    });
+  }
+  if (!target.downloadUrl || !target.apkFileName || !target.sha256) {
+    return res.status(409).json({
+      error: 'Release Not Ready',
+      message: 'An APK binary and SHA-256 checksum are required before publishing.',
+    });
+  }
+  if (process.env.NODE_ENV === 'production' && target.isMockStorage) {
+    return res.status(409).json({
+      error: 'Cloud Storage Required',
+      message: 'Production releases cannot be published from local staging. Configure Dropbox credentials.',
+    });
+  }
 
   // Unpublish current active on same channel
   db.getAllReleases()
@@ -251,18 +317,51 @@ router.post('/releases/:id/publish', requireAdmin, (req, res) => {
 router.post('/releases/:id/rollback', requireAdmin, (req, res) => {
   const { id } = req.params;
   const { reason = 'Manual administrator rollback' } = req.body || {};
-
-  const result = db.rollbackRelease(id, reason, req.adminUser);
-
-  if (!result) {
+  const currentRelease = db.getReleaseById(id);
+  if (!currentRelease) {
     return res.status(404).json({ error: 'Not Found', message: 'Release record not found.' });
   }
-
+  if (currentRelease.status !== 'published') {
+    return res.status(409).json({
+      error: 'Release Is Not Active',
+      message: 'Only the currently published release can be selected for emergency rollback.',
+    });
+  }
+  const rollbackSource = getManagedReleases()
+    .filter((release) =>
+      release.id !== currentRelease.id &&
+      release.releaseChannel === currentRelease.releaseChannel &&
+      release.applicationId === currentRelease.applicationId &&
+      Number(release.versionCode) < Number(currentRelease.versionCode)
+    )
+    .sort((a, b) => Number(b.versionCode) - Number(a.versionCode))[0];
+  if (!rollbackSource) {
+    return res.status(409).json({
+      error: 'No Previous Release',
+      message: 'There is no earlier release to use as the source for a rollback build.',
+    });
+  }
+  const nextVersionCode = getHighestVersionCode() + 1;
+  const suggestedVersionName = `${rollbackSource.versionName}-rollback.${nextVersionCode}`;
+  db.createAuditLog({
+    action: 'RELEASE_ROLLBACK_BUILD_REQUESTED',
+    adminUser: req.adminUser,
+    targetReleaseId: currentRelease.id,
+    versionName: currentRelease.versionName,
+    details: {
+      reason,
+      rollbackSourceId: rollbackSource.id,
+      rollbackSourceVersion: rollbackSource.versionName,
+      requiredVersionCode: nextVersionCode,
+    },
+    ip: req.ip || req.connection?.remoteAddress,
+  });
   res.json({
     success: true,
-    message: `Release ${result.rolledBack.versionName} rolled back successfully.`,
-    rolledBackRelease: result.rolledBack,
-    currentActiveRelease: result.activeNow,
+    message: `Build a rollback APK from ${rollbackSource.versionName} using version ${suggestedVersionName} (code ${nextVersionCode}). Android cannot install a lower version code over the current release.`,
+    rollbackSource,
+    nextVersionCode,
+    suggestedVersionName,
   });
 });
 
